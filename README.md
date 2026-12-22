@@ -38,7 +38,7 @@ ritmo de evolução enquanto o produto é construído por um único time.
 | Backend | .NET C# — API RESTful multi-tenant |
 | Banco de dados | PostgreSQL com Row Level Security |
 | Web | React + TypeScript + TanStack Start + Tailwind + shadcn/ui, mantida neste repositório (ver [adendo Web](docs/adendo-web.md), [ADR 0008](docs/adr/0008-web-mantida-no-repositorio.md)) |
-| Mobile Android | Kotlin nativo (ver [adendo Mobile](docs/adendo-mobile.md)) |
+| Mobile Android | Kotlin nativo (ver [adendo Mobile](docs/adendo-mobile.md); Master no app em avaliação: [ADR 0009](docs/adr/0009-master-no-app-mobile.md)) |
 | Mobile iOS | Swift nativo (ver [adendo Mobile](docs/adendo-mobile.md)) |
 | Offline (mobile) | SQLite local + fila de sincronização |
 | Autenticação | OAuth2/JWT + biometria no mobile |
