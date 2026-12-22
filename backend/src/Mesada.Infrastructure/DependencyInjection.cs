@@ -230,11 +230,12 @@ public static class DependencyInjection
         services.AddSingleton<IAppUrlProvider, AppUrlProvider>();
 
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SecaoConfiguracao));
+        // Sem chave do Resend o app continua de pé: e-mails viram um aviso no log (sem o corpo). A escolha é
+        // feita ao resolver o serviço (não aqui) porque a configuração pode ser completada depois do registro.
         services.AddResend(_ => { });
         services.AddOptions<ResendClientOptions>().Configure<IConfiguration>((resendOptions, config) =>
         {
-            resendOptions.ApiToken = config["Email:ResendApiKey"]
-                ?? throw new InvalidOperationException("Email:ResendApiKey não configurada.");
+            resendOptions.ApiToken = config["Email:ResendApiKey"] ?? "";
 
             // Só usado para apontar a um servidor local/mock em testes — em
             // produção, deixar em branco e o SDK usa a API real do Resend.
@@ -242,7 +243,15 @@ public static class DependencyInjection
             if (!string.IsNullOrWhiteSpace(apiUrlOverride))
                 resendOptions.ApiUrl = apiUrlOverride;
         });
-        services.AddScoped<IEmailSender, ResendEmailSender>();
+        services.AddScoped<IEmailSender>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IConfiguration>()["Email:ResendApiKey"])
+                ? ActivatorUtilities.CreateInstance<LogOnlyEmailSender>(sp)
+                : ActivatorUtilities.CreateInstance<ResendEmailSender>(sp));
+        services.AddScoped<IEmailDispatcher, EmailDispatcher>();
+        services.AddScoped<INotificacaoConfigRepository, NotificacaoConfigRepository>();
+        services.AddScoped<INotificadorFamilia, NotificadorFamilia>();
+        services.AddScoped<ListarConfigEmailUseCase>();
+        services.AddScoped<AtualizarConfigEmailUseCase>();
 
         services.Configure<FcmOptions>(configuration.GetSection(FcmOptions.SecaoConfiguracao));
         services.AddSingleton<IPushNotificationSender, FcmPushNotificationSender>();

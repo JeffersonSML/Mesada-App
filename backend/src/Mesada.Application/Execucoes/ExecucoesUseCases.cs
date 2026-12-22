@@ -21,7 +21,8 @@ public sealed class MarcarExecucaoUseCase(
     IFilhosRepository filhos,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<Execucao> ExecutarAsync(
         Guid tarefaUsuarioId, StatusExecucao status, decimal percentualConclusao, CancellationToken ct = default)
@@ -69,6 +70,9 @@ public sealed class MarcarExecucaoUseCase(
 
         execucoes.Adicionar(execucao);
         await unitOfWork.SaveChangesAsync(ct);
+
+        if (execucao.StatusAprovacao == StatusAprovacao.Pendente)
+            await notificador.AprovacaoNecessariaAsync(filho.Nome, tarefa.Nome, ct);
         return execucao;
     }
 

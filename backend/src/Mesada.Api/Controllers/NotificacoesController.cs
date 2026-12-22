@@ -21,8 +21,32 @@ public sealed class NotificacoesController(
     ListarDestinatariosNotificacaoUseCase listar,
     AdicionarDestinatarioNotificacaoUseCase adicionar,
     AtualizarDestinatarioNotificacaoUseCase atualizar,
-    RemoverDestinatarioNotificacaoUseCase remover) : ControllerBase
+    RemoverDestinatarioNotificacaoUseCase remover,
+    ListarConfigEmailUseCase listarConfigEmail,
+    AtualizarConfigEmailUseCase atualizarConfigEmail) : ControllerBase
 {
+    /// <summary>Quais avisos por e-mail a família recebe (ligado por padrão).</summary>
+    [HttpGet("/api/notificacoes/email")]
+    [ProducesResponseType<IReadOnlyList<ConfigEmailEventoResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarConfigEmail(CancellationToken ct) =>
+        Ok((await listarConfigEmail.ExecutarAsync(ct)).Select(c => new ConfigEmailEventoResponse(c.Evento, c.Ativo)));
+
+    [HttpPut("/api/notificacoes/email/{evento}")]
+    [ProducesResponseType<ConfigEmailEventoResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> AtualizarConfigEmail(Mesada.Domain.Enums.EventoNotificacao evento, [FromBody] AtualizarConfigEmailRequest request, CancellationToken ct)
+    {
+        try
+        {
+            var c = await atualizarConfigEmail.ExecutarAsync(evento, request.Ativo, ct);
+            return Ok(new ConfigEmailEventoResponse(c.Evento, c.Ativo));
+        }
+        catch (ValidacaoException ex)
+        {
+            return BadRequest(new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status400BadRequest });
+        }
+    }
+
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<DestinatarioNotificacaoResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken ct)

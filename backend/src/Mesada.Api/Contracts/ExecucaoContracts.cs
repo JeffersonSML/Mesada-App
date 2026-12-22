@@ -49,3 +49,7 @@ public sealed record MinhaTarefaResponse(
 
 /// <summary>Foto anexada a uma execução; `url` é temporária (10 min).</summary>
 public sealed record EvidenciaResponse(Guid Id, TipoEvidencia Tipo, string Url, DateTimeOffset CriadaEm);
+
+public sealed record ConfigEmailEventoResponse(EventoNotificacao Evento, bool Ativo);
+
+public sealed record AtualizarConfigEmailRequest(bool Ativo);

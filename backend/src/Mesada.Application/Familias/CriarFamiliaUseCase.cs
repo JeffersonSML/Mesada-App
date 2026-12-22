@@ -19,7 +19,9 @@ public sealed class CriarFamiliaUseCase(
     IUsuarioMasterRepository masters,
     IPasswordHasher hasher,
     IJwtTokenService tokens,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    IEmailDispatcher email,
+    IAppUrlProvider appUrls)
 {
     private const int TamanhoMinimoSenha = 8;
 
@@ -51,6 +53,9 @@ public sealed class CriarFamiliaUseCase(
         masters.Adicionar(master);
 
         await unitOfWork.SaveChangesAsync(ct);
+
+        var (assunto, html) = Notificacoes.EmailTemplates.BoasVindas(nomeMaster, nomeFamilia, appUrls.UrlBaseWeb);
+        await email.TentarEnviarAsync(emailMaster, assunto, html, ct);
 
         var token = tokens.GerarTokenMaster(master);
         return new ResultadoCriacaoFamilia(token, familia.Id, master.Id);
