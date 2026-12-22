@@ -21,6 +21,7 @@ export function ConfirmDialog({
   confirmLabel = "Confirmar",
   onConfirm,
   pending,
+  destructive = true,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -29,6 +30,7 @@ export function ConfirmDialog({
   confirmLabel?: string;
   onConfirm: () => void;
   pending?: boolean;
+  destructive?: boolean;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -45,7 +47,7 @@ export function ConfirmDialog({
               e.preventDefault();
               onConfirm();
             }}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
           >
             {pending ? "Aguarde…" : confirmLabel}
           </AlertDialogAction>
@@ -67,11 +69,11 @@ export function ErrorAlert({ title, error }: { title: string; error: unknown }) 
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
-        <Icon className="size-7" />
+    <div className="flex flex-col items-center rounded-xl border bg-card px-6 py-14 text-center shadow-soft">
+      <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
+        <Icon className="size-6" />
       </span>
-      <h2 className="mt-4 text-lg font-extrabold">{title}</h2>
+      <h2 className="mt-4 text-base font-semibold">{title}</h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
