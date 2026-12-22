@@ -116,6 +116,10 @@
   --chart-3: oklch(0.6 0.13 165);
   --chart-4: oklch(0.78 0.145 75);
   --chart-5: oklch(0.62 0.18 15);
+  /* Dataviz: validados com validate_palette (claro #fff). 1 valor/bônus, 2 multas, 3 dívida */
+  --viz-1: #5650ef;
+  --viz-2: #c9222b;
+  --viz-3: #de6907;
 
   --sidebar: oklch(0.97 0.008 250);
   --sidebar-foreground: oklch(0.38 0.04 255);
@@ -169,6 +173,10 @@
   --chart-3: oklch(0.72 0.13 165);
   --chart-4: oklch(0.8 0.14 78);
   --chart-5: oklch(0.72 0.16 15);
+  /* Dataviz: validados contra a superfície escura #111e2d */
+  --viz-1: #838dff;
+  --viz-2: #ef6661;
+  --viz-3: #df7f44;
 
   --sidebar: oklch(0.165 0.03 255);
   --sidebar-foreground: oklch(0.86 0.02 250);
@@ -218,8 +226,7 @@
 }
 
 @utility bg-hero-gradient {
-  background-image:
-    linear-gradient(160deg, oklch(0.27 0.06 255), oklch(0.22 0.07 265));
+  background-image: linear-gradient(160deg, oklch(0.27 0.06 255), oklch(0.22 0.07 265));
 }
 
 @utility bg-dots {
