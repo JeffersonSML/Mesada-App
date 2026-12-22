@@ -23,6 +23,7 @@ public sealed class S3EvidenceStorageService(IAmazonS3 s3Client, Microsoft.Exten
         {
             "image/jpeg" => ".jpg",
             "image/png" => ".png",
+            "image/webp" => ".webp",
             _ => "",
         };
         var storageKey = $"evidencias/{familiaId}/{execucaoId}/{Guid.NewGuid()}{extensao}";

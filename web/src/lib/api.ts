@@ -203,7 +203,19 @@ export interface ExecucaoPendente {
   /** Preenchidos pela API; podem vir nulos se a tarefa ou o filho tiverem sido removidos. */
   nomeTarefa: string | null;
   nomeFilho: string | null;
+  /** "Foto" quando a tarefa pede foto como prova. */
+  tipoEvidencia: TipoEvidencia | null;
+  quantidadeEvidencias: number;
 }
+export interface EvidenciaExecucao {
+  id: string;
+  tipo: TipoEvidencia;
+  /** Link temporário (10 min) — peça de novo se expirar. */
+  url: string;
+  criadaEm: string;
+}
+export const listarEvidencias = (execucaoId: string) =>
+  get<EvidenciaExecucao[]>(`/api/execucoes/${execucaoId}/evidencias`);
 export const listarPendentes = () => get<ExecucaoPendente[]>("/api/execucoes/pendentes");
 export interface ExecucaoHistorico {
   id: string;

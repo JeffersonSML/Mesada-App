@@ -20,7 +20,7 @@ public sealed class MinhasTarefasController(ListarMinhasTarefasUseCase listar) :
         var resposta = aderencias.Select(a => new MinhaTarefaResponse(
             a.Id, a.TarefaId, a.Tarefa!.Nome, a.Tarefa.Descricao, a.Tarefa.ModoCalculo,
             a.ValorOverride ?? a.Tarefa.Valor, a.PontosOverride ?? a.Tarefa.Pontos,
-            a.Tarefa.PermiteParcial, a.Tarefa.RequerAprovacao));
+            a.Tarefa.PermiteParcial, a.Tarefa.RequerAprovacao, a.Tarefa.TipoEvidencia));
         return Ok(resposta);
     }
 }

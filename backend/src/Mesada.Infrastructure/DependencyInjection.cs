@@ -143,6 +143,9 @@ public static class DependencyInjection
         services.AddScoped<ITarefasRepository, TarefasRepository>();
         services.AddScoped<IAderenciasRepository, AderenciasRepository>();
         services.AddScoped<IExecucoesRepository, ExecucoesRepository>();
+        services.AddScoped<IEvidenciasRepository, EvidenciasRepository>();
+        services.AddScoped<EnviarEvidenciaUseCase>();
+        services.AddScoped<ListarEvidenciasDaExecucaoUseCase>();
         services.AddScoped<ICiclosRepository, CiclosRepository>();
 
         services.AddScoped<AutenticarMasterUseCase>();

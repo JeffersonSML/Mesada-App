@@ -198,6 +198,17 @@ livremente pelo Owner.
   - `assinaturas`: `GET /api/admin/planos`, `GET /api/admin/assinaturas?status=`.
   - `suporte`: `GET /api/admin/suporte/tickets?status=`,
     `PUT /api/admin/suporte/tickets/{id}/status`.
+- **Evidência (foto)**: `POST /api/execucoes/{id}/evidencias` (Comum,
+  multipart, campo `arquivo`) anexa uma foto à própria execução enquanto
+  ela aguarda aprovação — só em tarefa com `tipoEvidencia = Foto`, JPEG/PNG/
+  WebP conferidos pelos primeiros bytes (não pelo `Content-Type`), até 5 MB
+  e 3 por execução; falha do storage responde 503 sem criar registro.
+  `GET /api/execucoes/{id}/evidencias` (Master) devolve links temporários
+  de 10 min — o bucket nunca é público. `GET /api/execucoes/pendentes`
+  ganhou `tipoEvidencia` e `quantidadeEvidencias`, e
+  `GET /api/tarefas/minhas` ganhou `tipoEvidencia`. Enviar foto **não é
+  obrigatório** para marcar nem para aprovar a tarefa: o Master decide ao
+  ver (ou não ver) a foto.
 - **Suporte (Master)**: `POST /api/suporte/tickets` abre um ticket
   (assunto 3–150 caracteres, prioridade `baixa|normal|alta|urgente`) e
   `GET /api/suporte/tickets` lista os da própria família (RLS). Ainda não

@@ -14,7 +14,9 @@ public sealed record ExecucaoResponse(
     decimal? ValorCalculado,
     decimal? PontosCalculado,
     string? NomeTarefa,
-    string? NomeFilho);
+    string? NomeFilho,
+    TipoEvidencia? TipoEvidencia,
+    int QuantidadeEvidencias);
 
 /// <summary>Uma linha do histórico/feed de atividade: execução em qualquer situação, com os nomes já resolvidos.</summary>
 public sealed record ExecucaoHistoricoResponse(
@@ -42,4 +44,8 @@ public sealed record MinhaTarefaResponse(
     decimal? Valor,
     decimal? Pontos,
     bool PermiteParcial,
-    bool RequerAprovacao);
+    bool RequerAprovacao,
+    TipoEvidencia TipoEvidencia);
+
+/// <summary>Foto anexada a uma execução; `url` é temporária (10 min).</summary>
+public sealed record EvidenciaResponse(Guid Id, TipoEvidencia Tipo, string Url, DateTimeOffset CriadaEm);

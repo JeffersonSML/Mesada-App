@@ -15,6 +15,7 @@ public sealed class ExecucoesRepository(AppDbContext db) : IExecucoesRepository
             .ThenInclude(tu => tu!.Tarefa)
             .Include(e => e.TarefaUsuario)
             .ThenInclude(tu => tu!.UsuarioComum)
+            .Include(e => e.Evidencias)
             .SingleOrDefaultAsync(e => e.Id == id, ct);
 
     public async Task<IReadOnlyList<Execucao>> ListarPendentesAprovacaoAsync(CancellationToken ct = default) =>
@@ -23,6 +24,7 @@ public sealed class ExecucoesRepository(AppDbContext db) : IExecucoesRepository
             .ThenInclude(tu => tu!.Tarefa)
             .Include(e => e.TarefaUsuario)
             .ThenInclude(tu => tu!.UsuarioComum)
+            .Include(e => e.Evidencias)
             .Where(e => e.StatusAprovacao == StatusAprovacao.Pendente)
             .OrderBy(e => e.DataExecucao)
             .ToListAsync(ct);
