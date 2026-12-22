@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { StatusPill } from "@/components/app/kit";
+import { ChildAvatar, StatusPill } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBRL, formatDate, type ExecucaoPendente } from "@/lib/api";
@@ -13,7 +13,7 @@ export const STATUS_EXECUCAO: Record<
   NaoFeito: { label: "Não feito", tone: "danger" },
 };
 
-/** Uma execução aguardando decisão. A API ainda não informa filho nem tarefa, então a linha mostra só o que existe. */
+/** Uma execução aguardando decisão: tarefa e filho vêm da API (nomeTarefa/nomeFilho). */
 export function LinhaAprovacao({
   e,
   busy,
@@ -27,6 +27,8 @@ export function LinhaAprovacao({
 }) {
   const s = STATUS_EXECUCAO[e.status];
   const data = formatDate(e.dataExecucao);
+  const tarefa = e.nomeTarefa || "Tarefa sem nome";
+  const quem = `${tarefa}${e.nomeFilho ? ` de ${e.nomeFilho}` : ""}`;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5">
       {selecao && (
@@ -34,7 +36,7 @@ export function LinhaAprovacao({
           <Checkbox
             checked={selecao.marcada}
             onCheckedChange={selecao.alternar}
-            aria-label={`Selecionar execução de ${data}`}
+            aria-label={`Selecionar ${quem}, ${data}`}
             disabled={busy}
             className="size-5"
           />
@@ -42,6 +44,7 @@ export function LinhaAprovacao({
       )}
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{tarefa}</span>
           <StatusPill tone={s.tone}>{s.label}</StatusPill>
           {e.status === "Parcial" && e.percentualConclusao != null && (
             <span className="text-xs text-muted-foreground">
@@ -49,7 +52,12 @@ export function LinhaAprovacao({
             </span>
           )}
         </div>
-        <div className="mt-1 text-sm text-muted-foreground">Executada em {data}</div>
+        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+          {e.nomeFilho && <ChildAvatar name={e.nomeFilho} className="size-5 text-[10px]" />}
+          <span>
+            {e.nomeFilho ? `${e.nomeFilho} · ` : ""}executada em {data}
+          </span>
+        </div>
       </div>
       <div className="text-right tabular-nums">
         {e.valorCalculado != null && (
@@ -64,7 +72,7 @@ export function LinhaAprovacao({
           variant="outline"
           size="sm"
           disabled={busy}
-          aria-label={`Rejeitar execução de ${data}`}
+          aria-label={`Rejeitar ${quem}, ${data}`}
           onClick={() => onDecidir(e.id, false)}
         >
           <X className="size-4" /> Rejeitar
@@ -72,7 +80,7 @@ export function LinhaAprovacao({
         <Button
           size="sm"
           disabled={busy}
-          aria-label={`Aprovar execução de ${data}`}
+          aria-label={`Aprovar ${quem}, ${data}`}
           onClick={() => onDecidir(e.id, true)}
         >
           <Check className="size-4" /> Aprovar

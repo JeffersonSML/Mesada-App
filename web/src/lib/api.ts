@@ -80,7 +80,10 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
 
   if (res.status === 401) {
     if (auth) redirectToLogin();
-    throw new ApiError(401, auth ? "Sessão expirada. Faça login novamente." : "Credenciais inválidas.");
+    throw new ApiError(
+      401,
+      auth ? "Sessão expirada. Faça login novamente." : "Credenciais inválidas.",
+    );
   }
   if (!res.ok) throw new ApiError(res.status, await extractMessage(res));
   if (res.status === 204) return undefined as T;
@@ -91,7 +94,8 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true): Pr
 const get = <T>(p: string) => request<T>(p);
 const post = <T>(p: string, body?: unknown) =>
   request<T>(p, { method: "POST", body: body === undefined ? null : JSON.stringify(body) });
-const put = <T>(p: string, body: unknown) => request<T>(p, { method: "PUT", body: JSON.stringify(body) });
+const put = <T>(p: string, body: unknown) =>
+  request<T>(p, { method: "PUT", body: JSON.stringify(body) });
 const del = (p: string) => request<void>(p, { method: "DELETE" });
 
 // ---- Auth ----
@@ -119,11 +123,15 @@ export async function cadastrarFamilia(d: CadastroFamiliaInput): Promise<{ token
 
 const anon = <T>(p: string, body: unknown) =>
   request<T>(p, { method: "POST", body: JSON.stringify(body) }, false);
-export const esqueciSenha = (email: string) => anon<void>("/api/auth/master/esqueci-senha", { email });
+export const esqueciSenha = (email: string) =>
+  anon<void>("/api/auth/master/esqueci-senha", { email });
 export const redefinirSenha = (token: string, novaSenha: string) =>
   anon<void>("/api/auth/master/redefinir-senha", { token, novaSenha });
 export const resgatarConviteMaster = (codigo: string, email: string, senha: string) =>
-  anon<{ token: string }>(`/api/auth/convites/${encodeURIComponent(codigo)}/resgatar-master`, { email, senha });
+  anon<{ token: string }>(`/api/auth/convites/${encodeURIComponent(codigo)}/resgatar-master`, {
+    email,
+    senha,
+  });
 
 /** Trocar senha: 401 aqui significa "senha atual errada", não sessão expirada. */
 export async function trocarSenhaMaster(senhaAtual: string, novaSenha: string): Promise<void> {
@@ -192,6 +200,9 @@ export interface ExecucaoPendente {
   statusAprovacao: "Pendente";
   valorCalculado: number | null;
   pontosCalculado: number | null;
+  /** Preenchidos pela API; podem vir nulos se a tarefa ou o filho tiverem sido removidos. */
+  nomeTarefa: string | null;
+  nomeFilho: string | null;
 }
 export const listarPendentes = () => get<ExecucaoPendente[]>("/api/execucoes/pendentes");
 export const aprovarExecucao = (id: string) => post<unknown>(`/api/execucoes/${id}/aprovar`);
@@ -265,7 +276,8 @@ export interface Categoria {
 export const listarCategorias = () => get<Categoria[]>("/api/categorias");
 export const criarCategoria = (d: { nome: string; parentId: string | null }) =>
   post<Categoria>("/api/categorias", d);
-export const editarCategoria = (id: string, nome: string) => put<Categoria>(`/api/categorias/${id}`, { nome });
+export const editarCategoria = (id: string, nome: string) =>
+  put<Categoria>(`/api/categorias/${id}`, { nome });
 export const removerCategoria = (id: string) => del(`/api/categorias/${id}`);
 
 // ---- Tarefas ----
@@ -302,7 +314,8 @@ export const aderirTarefa = (
   id: string,
   d: { usuarioComumId: string; valorOverride: number | null; pontosOverride: number | null },
 ) => post<unknown>(`/api/tarefas/${id}/aderencias`, d);
-export const desaderirTarefa = (id: string, uid: string) => del(`/api/tarefas/${id}/aderencias/${uid}`);
+export const desaderirTarefa = (id: string, uid: string) =>
+  del(`/api/tarefas/${id}/aderencias/${uid}`);
 export const sugerirValor = (uid: string, modo: ModoCalculo) =>
   get<{ valor: number; modoCalculo: ModoCalculo }>(
     `/api/tarefas/sugestao?usuarioComumId=${encodeURIComponent(uid)}&modoCalculo=${modo}`,
