@@ -9,6 +9,10 @@ namespace Mesada.Infrastructure.Repositories;
 /// <summary>Backed por AppDbContext (mesada_app) — RLS restringe as linhas à própria família, sem filtro em C#.</summary>
 public sealed class ExecucoesRepository(AppDbContext db) : IExecucoesRepository
 {
+    public Task<Execucao?> ObterPorChaveIdempotenciaAsync(Guid chave, CancellationToken ct = default) =>
+        db.Execucoes.Include(e => e.TarefaUsuario).ThenInclude(tu => tu!.Tarefa).Include(e => e.Evidencias)
+            .SingleOrDefaultAsync(e => e.ChaveIdempotencia == chave, ct);
+
     public Task<Execucao?> ObterPorIdAsync(Guid id, CancellationToken ct = default) =>
         db.Execucoes
             .Include(e => e.TarefaUsuario)

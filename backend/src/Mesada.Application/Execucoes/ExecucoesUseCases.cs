@@ -15,6 +15,9 @@ namespace Mesada.Application.Execucoes;
 /// serve de prévia para o Master, mas só entra no fechamento do ciclo
 /// depois de aprovado (FecharCicloUseCase ignora execuções Pendente/Rejeitado).
 /// </summary>
+/// <summary>`Criada` é falso quando a mesma chave de idempotência já tinha gerado esta execução (reenvio do app).</summary>
+public sealed record ResultadoMarcacao(Execucao Execucao, bool Criada);
+
 public sealed class MarcarExecucaoUseCase(
     IAderenciasRepository aderencias,
     IExecucoesRepository execucoes,
@@ -24,8 +27,12 @@ public sealed class MarcarExecucaoUseCase(
     IClock clock,
     INotificadorFamilia notificador)
 {
-    public async Task<Execucao> ExecutarAsync(
-        Guid tarefaUsuarioId, StatusExecucao status, decimal percentualConclusao, CancellationToken ct = default)
+    /// <summary>Quanto tempo atrás o app offline pode ter marcado a tarefa e ainda ser aceito com a hora do aparelho.</summary>
+    public static readonly TimeSpan JanelaOffline = TimeSpan.FromDays(7);
+
+    public async Task<ResultadoMarcacao> ExecutarAsync(
+        Guid tarefaUsuarioId, StatusExecucao status, decimal percentualConclusao,
+        Guid? chaveIdempotencia = null, DateTimeOffset? marcadaEm = null, CancellationToken ct = default)
     {
         if (percentualConclusao is < 0 or > 100)
             throw new ValidacaoException("Percentual de conclusão deve estar entre 0 e 100.");
@@ -34,6 +41,14 @@ public sealed class MarcarExecucaoUseCase(
 
         var usuarioComumId = tenantContext.UsuarioComumId
             ?? throw new InvalidOperationException("Requisição sem usuário Comum autenticado.");
+
+        if (chaveIdempotencia is { } chave && await execucoes.ObterPorChaveIdempotenciaAsync(chave, ct) is { } ja)
+        {
+            // RLS já limita à família; ainda assim a chave só vale para o mesmo filho e a mesma aderência.
+            if (ja.TarefaUsuarioId != tarefaUsuarioId || ja.TarefaUsuario?.UsuarioComumId != usuarioComumId)
+                throw new ValidacaoException("Chave de idempotência já usada em outra marcação.");
+            return new ResultadoMarcacao(ja, false);
+        }
 
         var aderencia = await aderencias.ObterPorIdComTarefaAsync(tarefaUsuarioId, ct)
             ?? throw new RecursoNaoEncontradoException("Aderência não encontrada.");
@@ -60,7 +75,8 @@ public sealed class MarcarExecucaoUseCase(
             Id = Guid.NewGuid(),
             FamiliaId = aderencia.FamiliaId,
             TarefaUsuarioId = tarefaUsuarioId,
-            DataExecucao = clock.UtcNow,
+            DataExecucao = HoraDaMarcacao(marcadaEm, clock.UtcNow),
+            ChaveIdempotencia = chaveIdempotencia,
             Status = status,
             PercentualConclusao = percentualConclusao,
             StatusAprovacao = tarefa.RequerAprovacao ? StatusAprovacao.Pendente : StatusAprovacao.NaoAplicavel,
@@ -73,7 +89,15 @@ public sealed class MarcarExecucaoUseCase(
 
         if (execucao.StatusAprovacao == StatusAprovacao.Pendente)
             await notificador.AprovacaoNecessariaAsync(filho.Nome, tarefa.Nome, ct);
-        return execucao;
+        return new ResultadoMarcacao(execucao, true);
+    }
+
+    /// <summary>A hora do aparelho vale (marcação feita offline), mas nunca no futuro nem além da janela: relógio errado não reescreve o ciclo.</summary>
+    internal static DateTimeOffset HoraDaMarcacao(DateTimeOffset? informada, DateTimeOffset agora)
+    {
+        if (informada is not { } h) return agora;
+        if (h > agora) return agora;
+        return h < agora - JanelaOffline ? agora - JanelaOffline : h;
     }
 
     private static (decimal? Valor, decimal? Pontos) CalcularValores(

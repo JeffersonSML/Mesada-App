@@ -2,7 +2,13 @@ using Mesada.Domain.Enums;
 
 namespace Mesada.Api.Contracts;
 
-public sealed record MarcarExecucaoRequest(Guid TarefaUsuarioId, StatusExecucao Status, decimal PercentualConclusao);
+/// <summary>
+/// `chaveIdempotencia`: id local da marcação gerado pelo app — reenviar a mesma chave devolve a execução já criada (200)
+/// em vez de duplicar. `marcadaEm`: hora em que o filho marcou, no aparelho (vale até 7 dias atrás, nunca no futuro).
+/// </summary>
+public sealed record MarcarExecucaoRequest(
+    Guid TarefaUsuarioId, StatusExecucao Status, decimal PercentualConclusao,
+    Guid? ChaveIdempotencia = null, DateTimeOffset? MarcadaEm = null);
 
 public sealed record ExecucaoResponse(
     Guid Id,

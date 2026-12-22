@@ -123,6 +123,7 @@ public class ExecucaoConfiguration : IEntityTypeConfiguration<Execucao>
     {
         builder.ToTable("execucoes");
         builder.HasKey(e => e.Id);
+        builder.HasIndex(e => e.ChaveIdempotencia).IsUnique();
         builder.Property(e => e.PercentualConclusao).HasPrecision(5, 2);
         builder.Property(e => e.ValorCalculado).HasPrecision(10, 2);
         builder.Property(e => e.PontosCalculado).HasPrecision(10, 2);

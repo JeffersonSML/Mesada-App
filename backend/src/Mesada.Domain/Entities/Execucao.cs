@@ -16,6 +16,8 @@ public class Execucao
     public DateTimeOffset? AprovadoEm { get; set; }
     public decimal? ValorCalculado { get; set; }
     public decimal? PontosCalculado { get; set; }
+    /// <summary>Id gerado pelo app offline para a marcação; reenviar a mesma chave devolve a execução já criada.</summary>
+    public Guid? ChaveIdempotencia { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

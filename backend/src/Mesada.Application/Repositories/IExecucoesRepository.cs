@@ -7,6 +7,8 @@ public interface IExecucoesRepository
 {
     Task<Execucao?> ObterPorIdAsync(Guid id, CancellationToken ct = default);
 
+    Task<Execucao?> ObterPorChaveIdempotenciaAsync(Guid chave, CancellationToken ct = default);
+
     Task<IReadOnlyList<Execucao>> ListarPendentesAprovacaoAsync(CancellationToken ct = default);
 
     /// <summary>

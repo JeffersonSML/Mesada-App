@@ -25,14 +25,18 @@ public sealed class ExecucoesController(
     [HttpPost]
     [Authorize(Roles = MesadaPapeis.Comum)]
     [ProducesResponseType<ExecucaoResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ExecucaoResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Marcar([FromBody] MarcarExecucaoRequest request, CancellationToken ct)
     {
         try
         {
-            var execucao = await marcar.ExecutarAsync(request.TarefaUsuarioId, request.Status, request.PercentualConclusao, ct);
-            return CreatedAtAction(nameof(ListarPendentes), null, ParaResposta(execucao));
+            var r = await marcar.ExecutarAsync(
+                request.TarefaUsuarioId, request.Status, request.PercentualConclusao, request.ChaveIdempotencia, request.MarcadaEm, ct);
+            return r.Criada
+                ? CreatedAtAction(nameof(ListarPendentes), null, ParaResposta(r.Execucao))
+                : Ok(ParaResposta(r.Execucao));
         }
         catch (ValidacaoException ex)
         {
