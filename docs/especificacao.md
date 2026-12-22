@@ -165,7 +165,7 @@ pode configurar, por família, quais eventos geram notificação em cada canal.
 ## Planos e Assinatura
 
 Cobrança por família (assinatura), com gestão exclusiva do Master Financeiro.
-Gateway de pagamento (Asaas ou Stripe) abstraído por uma interface própria
+Gateway de pagamento (Stone/Pagar.me — ver ADR 0006) abstraído por uma interface própria
 (`IPaymentProvider`), para permitir troca ou adição de gateways sem impacto no
 restante do sistema — incluindo integração futura com plataformas de
 terceiros.
@@ -182,6 +182,29 @@ terceiros.
 
 Preços dos planos Básico e Premium: parametrizáveis pelo Administrador, sem
 necessidade de deploy para alterar valores.
+
+### Como a cobrança funciona (v1)
+
+- **Quem mexe**: só o Master Financeiro contrata ou cancela (conferido no
+  banco a cada chamada, não pelo token). Qualquer Master vê plano, status e
+  faturas em `/assinatura`.
+- **Contratar**: cartão de crédito, mensal. O navegador envia o cartão
+  direto ao Pagar.me (chave pública) e recebe um token de uso único; só o
+  token chega ao nosso backend (`POST /api/assinatura/contratar`). Número e
+  CVV nunca passam por nós.
+- **Estados**: `Ativa` (em dia), `Trial` + id do provedor = "aguardando
+  confirmação" (pedido aceito, pagamento ainda não confirmado),
+  `Inadimplente` (cobrança recusada), `Cancelada` (a família volta ao Free).
+- **Troca de plano**: cancelar e contratar de novo. Evita duas cobranças
+  simultâneas se uma das duas chamadas ao gateway falhar.
+- **Cancelamento**: vale na hora (não há "pago até o fim do ciclo" na v1).
+- **Webhooks** (`POST /api/webhooks/pagarme`, Basic Auth): `charge.paid`,
+  `charge.payment_failed`, `charge.refunded` e `subscription.canceled`
+  atualizam assinatura e histórico. São idempotentes (índice único no
+  `provider_charge_id`) e um estorno é final.
+- **Ainda não faz**: aplicar os limites do plano (nº de filhos/Masters) ao
+  cadastrar — o plano hoje é informativo; PIX/boleto; troca de cartão sem
+  cancelar; nota fiscal.
 
 ### Troca de Master Financeiro
 
@@ -289,8 +312,8 @@ para os detalhes de implementação e segregação.
 
 Suspender uma família bloqueia o login do Master e invalida, em até 30 s,
 os tokens de Master e Comum já emitidos; os dados são mantidos e reativar
-desfaz. A tela de Assinaturas é somente leitura até a integração de
-cobrança (Fase 5). O MRR soma o preço mensal das assinaturas `Ativa`
+desfaz. A tela de Assinaturas é somente leitura (a contratação é do Master
+Financeiro, em `/assinatura`). O MRR soma o preço mensal das assinaturas `Ativa`
 (trial e inadimplentes ficam de fora) e o churn é canceladas nos últimos 30
 dias ÷ (ativas + canceladas nesse período).
 

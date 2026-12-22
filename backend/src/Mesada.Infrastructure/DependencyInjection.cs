@@ -1,6 +1,7 @@
 using Amazon;
 using Amazon.S3;
 using Mesada.Application.Abstractions;
+using Mesada.Application.Assinaturas;
 using Mesada.Application.Auth;
 using Mesada.Application.Administracao;
 using Mesada.Application.Categorias;
@@ -224,7 +225,17 @@ public static class DependencyInjection
             var options = sp.GetRequiredService<IOptions<PagarMeOptions>>().Value;
             return new PagarMeApiClient(options.SecretKey, null, null, null, null, null, null, null, false);
         });
-        services.AddScoped<IPaymentProvider, PagarMePaymentProvider>();
+        // Sem PagarMe:SecretKey o resto do app funciona e a contratação responde "pagamento não configurado".
+        services.AddScoped<IPaymentProvider>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<PagarMeOptions>>().Value.SecretKey)
+                ? new PagamentoNaoConfigurado()
+                : ActivatorUtilities.CreateInstance<PagarMePaymentProvider>(sp));
+        services.AddScoped<IAssinaturasRepository, AssinaturasRepository>();
+        services.AddScoped<IAssinaturasWebhookRepository, AdminAssinaturasWebhookRepository>();
+        services.AddScoped<ObterMinhaAssinaturaUseCase>();
+        services.AddScoped<ContratarPlanoUseCase>();
+        services.AddScoped<CancelarAssinaturaUseCase>();
+        services.AddScoped<ProcessarWebhookPagarMeUseCase>();
 
         services.Configure<WebAppOptions>(configuration.GetSection(WebAppOptions.SecaoConfiguracao));
         services.AddSingleton<IAppUrlProvider, AppUrlProvider>();

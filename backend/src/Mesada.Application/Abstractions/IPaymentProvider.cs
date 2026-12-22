@@ -19,7 +19,7 @@ public interface IPaymentProvider
     /// de Plano.PrecoMensal, resolvido pela Application antes de chamar
     /// esta interface — o provedor de pagamento não conhece nossas tabelas.
     /// </summary>
-    Task<string> CriarAssinaturaAsync(
+    Task<AssinaturaNoProvider> CriarAssinaturaAsync(
         string providerCustomerId,
         string planoCodigo,
         int precoMensalCentavos,
@@ -27,4 +27,14 @@ public interface IPaymentProvider
         CancellationToken ct = default);
 
     Task CancelarAssinaturaAsync(string providerSubscriptionId, CancellationToken ct = default);
+}
+
+/// <summary>
+/// Retorno de uma assinatura criada no gateway. `Status` é o texto do provedor ("active", "future", "canceled",
+/// "failed"...), mantido cru para a Application decidir; `Confirmada`/`Recusada` resumem o que importa ao fluxo.
+/// </summary>
+public sealed record AssinaturaNoProvider(string Id, string Status, DateTimeOffset? ProximaCobranca)
+{
+    public bool Confirmada => string.Equals(Status, "active", StringComparison.OrdinalIgnoreCase);
+    public bool Recusada => Status.ToLowerInvariant() is "failed" or "canceled";
 }

@@ -50,7 +50,9 @@ por mim sem acesso a ela):
 | `ConnectionStrings__MesadaApp` | sim | Connection string da role `mesada_app` (RLS ativo) — sempre com `Pooling=false`, ver docs/adr/0003 |
 | `ConnectionStrings__MesadaAdmin` | sim | Connection string da role `mesada_admin` (BYPASSRLS) |
 | `Jwt__Chave` | sim | 32+ bytes aleatórios — `openssl rand -base64 48` |
-| `PagarMe__SecretKey` | não* | Chave secreta Stone/Pagar.me (`sk_test_...` em sandbox). Vazio = módulo de pagamento inoperante, resto do sistema funciona |
+| `PagarMe__SecretKey` | não* | Chave secreta Stone/Pagar.me (`sk_test_...` em sandbox). Vazio = contratar plano responde "pagamento não configurado", resto do sistema funciona |
+| `PagarMe__WebhookUser` / `PagarMe__WebhookPassword` | sim, se cobrar | Usuário e senha (inventados por você, senha longa e aleatória) do Basic Auth dos webhooks. Sem os dois o endpoint recusa tudo (503) |
+| `VITE_PAGARME_PUBLIC_KEY` | sim, se cobrar (**build da Web**) | Chave **pública** do Pagar.me (`pk_test_...`/`pk_...`). Variável de *build* do serviço Web, não do backend. Sem ela o botão de pagar fica desabilitado |
 | `Email__ResendApiKey` | não* | Chave da API do Resend. Vazio = e-mails não são enviados (viram aviso no log, sem o corpo); nada quebra |
 | `Email__RemetenteEmail` / `Email__RemetenteNome` | não | Remetente exibido nos e-mails. **O domínio do remetente precisa estar verificado no Resend**, senão o envio é recusado |
 | `WebApp__UrlBaseWeb` | sim, se enviar e-mails | URL pública da Web — usada nos links dos e-mails (redefinição de senha, botões de aprovação/extrato). O padrão aponta para `localhost` |
@@ -74,6 +76,28 @@ como erro quando aquele fluxo específico for exercitado, não no boot da API.
   (mesmo teste de fumaça feito nas Etapas 3 e 6).
 - **Nenhum deploy foi feito** em nenhuma plataforma — por decisão do
   responsável pelo produto nesta etapa.
+
+### Ligando a cobrança (Pagar.me)
+
+1. No painel da Stone/Pagar.me, começar em **modo de teste** e pegar a
+   chave secreta (`sk_test_...`) e a pública (`pk_test_...`).
+2. Backend (Railway): `PagarMe__SecretKey`, `PagarMe__WebhookUser`,
+   `PagarMe__WebhookPassword`. Web (variável de build):
+   `VITE_PAGARME_PUBLIC_KEY`. Redeploy dos dois.
+3. Aplicar no banco a migration `infra/db/migrations/026_pagarme_provider.sql`
+   (aceita o provedor `pagarme` e cria o índice único de cobranças).
+   Vale para o banco de produção também — o backend novo depende dela.
+4. No painel do Pagar.me, cadastrar o webhook:
+   `https://<domínio-do-backend>/api/webhooks/pagarme`, com o mesmo usuário
+   e senha do passo 2 (Basic Auth) e os eventos `charge.paid`,
+   `charge.payment_failed`, `charge.refunded`, `subscription.canceled`.
+5. Teste em sandbox: contratar o Básico com um cartão de teste do
+   Pagar.me, conferir `/assinatura` (Em dia) e o histórico; cancelar.
+   **Atenção**: este fluxo foi escrito contra o SDK real e testado com
+   gateway simulado, mas nunca contra a API do Pagar.me — a primeira
+   rodada em sandbox é que confirma, em especial o formato do payload dos
+   webhooks (campo `subscription`/`invoice` do charge).
+6. Só então trocar para as chaves de produção.
 
 ### Ligando o Resend (e-mails)
 

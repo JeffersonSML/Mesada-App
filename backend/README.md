@@ -87,6 +87,11 @@ Decisões e trade-offs desta etapa registrados em
 
 - **Pagamento**: `IPaymentProvider` implementado sobre o SDK oficial
   Stone/Pagar.me (`Mesada.Infrastructure.Payments.PagarMePaymentProvider`).
+  Fluxo de cobrança do Master Financeiro em `AssinaturaController`
+  (`GET /api/assinatura`, `POST /api/assinatura/contratar` com `cardToken`,
+  `POST /api/assinatura/cancelar`) e webhooks em
+  `POST /api/webhooks/pagarme` (Basic Auth, idempotente). Sem
+  `PagarMe:SecretKey`, contratar responde 402 "pagamento não configurado".
 - **E-mail**: `IEmailSender` sobre o SDK oficial Resend.
 - **Push**: `IPushNotificationSender` sobre o SDK oficial FirebaseAdmin (FCM).
 - **Storage de evidências**: `IEvidenceStorageService` sobre o AWS SDK

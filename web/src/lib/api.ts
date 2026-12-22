@@ -393,6 +393,82 @@ export const listarConfigEmail = () => get<ConfigEmail[]>("/api/notificacoes/ema
 export const atualizarConfigEmail = (evento: EventoEmail, ativo: boolean) =>
   put<ConfigEmail>(`/api/notificacoes/email/${evento}`, { ativo });
 
+// ---- Assinatura (Pagar.me) ----
+export interface PlanoInfo {
+  codigo: string;
+  nome: string;
+  precoMensal: number;
+  limiteFilhos: number | null;
+  limiteMastersAdicionais: number | null;
+  permiteCategoriasCustomizadas: boolean;
+  permiteIntegracoesExternas: boolean;
+}
+export interface CobrancaInfo {
+  id: string;
+  valor: number;
+  status: "Pendente" | "Pago" | "Falhou" | "Estornado";
+  dataCobranca: string;
+}
+export interface MinhaAssinatura {
+  planoAtual: PlanoInfo;
+  status: "Trial" | "Ativa" | "Inadimplente" | "Cancelada" | null;
+  aguardandoConfirmacao: boolean;
+  dataInicio: string | null;
+  proximaCobranca: string | null;
+  cobrancas: CobrancaInfo[];
+  planosDisponiveis: PlanoInfo[];
+  podeAlterar: boolean;
+}
+export const obterAssinatura = () => get<MinhaAssinatura>("/api/assinatura");
+export const contratarPlano = (planoCodigo: string, cardToken: string) =>
+  post<MinhaAssinatura>("/api/assinatura/contratar", { planoCodigo, cardToken });
+export const cancelarAssinatura = () => post<void>("/api/assinatura/cancelar");
+
+export interface DadosCartao {
+  numero: string;
+  nome: string;
+  validade: string; // MM/AA
+  cvv: string;
+}
+/** Chave PÚBLICA do Pagar.me (pk_...) — segura no navegador. Sem ela o cartão não pode ser tokenizado. */
+export const PAGARME_PUBLIC_KEY =
+  (import.meta.env["VITE_PAGARME_PUBLIC_KEY"] as string | undefined) ?? "";
+
+/**
+ * Tokeniza o cartão DIRETO no Pagar.me: número/CVV vão do navegador para eles e nunca passam pelo nosso
+ * backend; só o token (de uso único) segue para /api/assinatura/contratar.
+ */
+export async function tokenizarCartao(c: DadosCartao): Promise<string> {
+  if (!PAGARME_PUBLIC_KEY) throw new Error("O pagamento ainda não está habilitado neste ambiente.");
+  const [mm, aa] = c.validade.split("/").map((x) => x.trim());
+  const ano = Number(aa);
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://api.pagar.me/core/v5/tokens?appId=${encodeURIComponent(PAGARME_PUBLIC_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "card",
+          card: {
+            number: c.numero.replace(/\D/g, ""),
+            holder_name: c.nome.trim(),
+            exp_month: Number(mm),
+            exp_year: ano < 100 ? 2000 + ano : ano,
+            cvv: c.cvv.replace(/\D/g, ""),
+          },
+        }),
+      },
+    );
+  } catch {
+    throw new Error("Não foi possível falar com o Pagar.me. Verifique sua conexão.");
+  }
+  const json = (await res.json().catch(() => null)) as { id?: string } | null;
+  if (!res.ok || !json?.id) throw new Error("Cartão inválido. Confira número, validade e CVV.");
+  return json.id;
+}
+
 // ---- Utils ----
 export const formatBRL = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
