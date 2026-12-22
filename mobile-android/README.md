@@ -4,33 +4,59 @@ App nativo Kotlin, exclusivo para o usuário Comum (filho). Ver escopo
 completo, fluxo offline-first e telas em
 [`docs/adendo-mobile.md`](../docs/adendo-mobile.md).
 
-## ⚠️ Não compilado neste ambiente de desenvolvimento
+## Estado de validação (leia antes de confiar)
 
-Este sandbox tem acesso à internet restrito por política de rede: o
-domínio `dl.google.com` (repositório de SDKs/pacotes Android — tanto o
-`sdkmanager` quanto `google()`/`maven.google.com`, que só redireciona para
-ele) está bloqueado. Isso significa que nenhuma dependência AndroidX
-(Compose, Room, Navigation, Biometric, `androidx.core`, etc.) pode ser
-baixada aqui, e portanto **o módulo `:app` não pôde ser compilado nem
-testado neste ambiente**. Isso será validado na primeira máquina de
-desenvolvimento (ou CI) com acesso normal à internet — não há nada
-específico deste projeto que impeça o build, é puramente uma limitação de
-rede deste sandbox.
+| Parte | Situação |
+|---|---|
+| `:core-logic` (fila offline, conflito, **contrato JSON com o backend**, sincronizador) | **Compilado e testado de verdade** (21 testes). Os testes de contrato leem respostas **reais** do backend (`core-logic/src/test/resources/fixtures`), então um campo renomeado lá quebra aqui. |
+| `:app` (telas, Room, Retrofit, WorkManager, FCM) | **Nunca compilado.** O sandbox de desenvolvimento não alcança `dl.google.com` (SDK/AndroidX). O primeiro build de verdade é o do GitHub Actions (abaixo): trate o primeiro resultado como a primeira revisão real e espere pequenos erros de compilação. |
+| Push (FCM) | Código pronto; precisa do `google-services.json` do seu projeto Firebase (abaixo). Não testado com Firebase real. |
+| Contra o backend de produção | Não testado de ponta a ponta (o sandbox também não alcança o Railway). |
 
-**O que FOI validado de verdade, com um compilador Kotlin real**: o módulo
-`:core-logic` — que não depende do Android SDK, só de Kotlin/JVM puro — foi
-compilado e teve sua lógica executada com sucesso (ver
-[`core-logic/README` abaixo](#core-logic-a-parte-validada-de-verdade)).
+## Gerar o APK sem instalar nada (GitHub Actions)
 
-Antes do primeiro build real do `:app`, revise `NetworkModule.kt`: o import
-de `asConverterFactory` já foi corrigido uma vez neste desenvolvimento
-(pacote real é `com.jakewharton.retrofit2...`, não `retrofit2...` — só
-descobri isso baixando o `.jar` de fontes da biblioteca no Maven Central,
-que por acaso não está bloqueado). As demais APIs usadas (Compose Material3,
-Room, Navigation-Compose, Biometric) são as assinaturas estáveis e
-amplamente documentadas dessas bibliotecas, mas nenhuma delas passou por um
-compilador — trate o primeiro `gradle build` como a primeira revisão real
-deste código, não como uma formalidade.
+O workflow `.github/workflows/mobile-android.yml` compila e testa a cada push em `mobile-android/**`.
+Para rodar na hora: GitHub → **Actions** → `mobile-android` → **Run workflow** (opcionalmente informando a URL do backend).
+Quando terminar, baixe o artefato **mesada-android-debug** (um `.apk`), copie para o celular e instale
+(Android pede para permitir "instalar apps desconhecidos"). Se o run falhar, o log mostra o erro de
+compilação: me mande esse trecho e eu corrijo.
+
+APK de **debug** serve para a validação com a família (Fase 7). Publicar na Play Store exige uma
+chave de assinatura que **só você** deve gerar e guardar (nunca no repositório) — fica para depois.
+
+## Build local (se tiver Android Studio / SDK)
+
+```
+cd mobile-android
+gradle :core-logic:test
+gradle :app:assembleDebug                      # emulador → backend em http://10.0.2.2:5080
+gradle :app:assembleDebug -Pmesada.apiBaseUrl=https://meu-backend   # outro backend
+```
+`release` aponta, por padrão, para o backend do Railway; troque com `-Pmesada.apiBaseUrl` ou a variável
+`MESADA_API_BASE_URL`. Precisa de Gradle 8.9+ e JDK 17.
+
+## Push (FCM)
+
+1. No Firebase Console, crie o app Android com o id `com.mesadaapp.mobile` e baixe o `google-services.json`.
+2. Salve em `mobile-android/app/google-services.json` (**está no `.gitignore`**; para o Actions, guarde o
+   conteúdo no secret `GOOGLE_SERVICES_JSON` — me peça para adaptar o workflow quando chegar a hora).
+3. Sem esse arquivo o app compila e funciona normalmente, só sem push.
+4. O backend precisa da service account do **mesmo** projeto (`infra/deploy/README.md`).
+
+## Como o app conversa com o backend
+
+- Vincula o aparelho com o código do convite (`POST /api/auth/convites/{codigo}/resgatar`).
+- `GET /api/tarefas/minhas` alimenta a lista (cache local em Room).
+- Marcar tarefa grava na fila local e o `SincronizacaoWorker` envia (`POST /api/execucoes`) assim que houver
+  rede. Cada marcação leva uma **chave de idempotência** (o id local) e a **hora do aparelho**: reenviar não
+  duplica, e marcar offline conta na hora em que o filho marcou (até 7 dias atrás).
+- Tarefa com foto: depois da marcação, `POST /api/execucoes/{id}/evidencias` (multipart `arquivo`).
+- "Meu saldo" e "Histórico": `GET /api/meu/saldo` e `/api/meu/historico` (só leitura online).
+- Push: `POST /api/dispositivos` após o login e a cada abertura.
+
+Limites conhecidos desta versão: ao expirar a sessão o app volta ao login mas não apaga o cache local de
+tarefas; marcações que o servidor recusa saem da fila com um aviso (não ficam presas); itens com 5 falhas
+seguidas ficam parados na fila local para intervenção.
 
 ## Estrutura
 

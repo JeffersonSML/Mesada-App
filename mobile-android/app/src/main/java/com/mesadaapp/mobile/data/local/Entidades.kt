@@ -11,6 +11,8 @@ data class TarefaEntity(
     val descricao: String?,
     val prazoEpochMillis: Long?,
     val permiteParcial: Boolean,
+    /** "Nenhuma" ou "Foto" (valor do backend). Com "Foto" o app exige a foto para concluir. */
+    val tipoEvidencia: String = "Nenhuma",
 )
 
 /**

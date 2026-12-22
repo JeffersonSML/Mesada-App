@@ -109,8 +109,9 @@ como erro quando aquele fluxo específico for exercitado, não no boot da API.
    `Fcm__CaminhoServiceAccount=/dados/firebase.json`; ou (mais simples) me
    pedir para adaptar o backend a ler o JSON de uma variável
    (`Fcm__ServiceAccountJson`) — hoje isso **não** existe.
-3. Aplicar no banco a migration `infra/db/migrations/027_dispositivos_push.sql`
-   (local e produção; o backend novo depende dela).
+3. Aplicar no banco as migrations `027_dispositivos_push.sql` e
+   `028_execucoes_idempotencia.sql` (de `infra/db/migrations/`; local e
+   produção — o backend novo depende das duas, a 028 é a do app mobile).
 4. Os apps mobile precisam do SDK do Firebase com o `google-services.json`
    / `GoogleService-Info.plist` do **mesmo** projeto, pedir permissão de
    notificação e chamar `POST /api/dispositivos` com o token (Fase 6).

@@ -52,3 +52,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Firebase (segredo do projeto) — nunca versionar
+google-services.json
+GoogleService-Info.plist
