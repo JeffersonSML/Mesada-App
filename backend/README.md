@@ -187,6 +187,24 @@ livremente pelo Owner.
   Owner) — convite gera uma senha temporária devolvida uma única vez.
 - **Grupos**: `GET /api/admin/grupos` (qualquer Administrador),
   `POST/PUT/DELETE /api/admin/grupos` (só grupo Owner).
+- **Painel (Fase 4)** — role Administrador, cada área exige a permissão
+  de grupo de mesmo nome (Owner tem todas; chave ausente = 403):
+  - `metricas`: `GET /api/admin/metricas` (famílias ativas/suspensas,
+    assinaturas por status, MRR, churn 30 dias, tickets abertos,
+    crescimento dos últimos 6 meses).
+  - `familias`: `GET /api/admin/familias?busca=&status=`,
+    `GET /api/admin/familias/{id}` (responsáveis, filhos, assinatura,
+    cobranças, tickets), `POST /api/admin/familias/{id}/suspender|reativar`.
+  - `assinaturas`: `GET /api/admin/planos`, `GET /api/admin/assinaturas?status=`.
+  - `suporte`: `GET /api/admin/suporte/tickets?status=`,
+    `PUT /api/admin/suporte/tickets/{id}/status`.
+- **Suporte (Master)**: `POST /api/suporte/tickets` abre um ticket
+  (assunto 3–150 caracteres, prioridade `baixa|normal|alta|urgente`) e
+  `GET /api/suporte/tickets` lista os da própria família (RLS). Ainda não
+  há formulário na web do Master.
+- **Família suspensa**: login do Master responde 403 (só depois de a senha
+  conferir) e tokens de Master/Comum já emitidos passam a receber 401 em até
+  30 s (cache do status, invalidado ao suspender/reativar).
 - Bootstrap do primeiro Administrador (Owner):
   [`infra/db/scripts/criar_administrador_owner.sh`](../infra/db/scripts/criar_administrador_owner.sh)
   — nunca commita senha em texto claro, gera o hash via `pgcrypto` no
@@ -194,9 +212,9 @@ livremente pelo Owner.
 
 ## Ainda não implementado (próximos passos do backend)
 
-- Demais telas do Módulo Administrador previstas na spec — Famílias,
-  Assinaturas, Suporte, Métricas, Categorias Padrão — e endpoints de
-  Planos/Assinatura da própria família.
+- Tela de Categorias Padrão do Módulo Administrador, edição de planos e
+  endpoints de Planos/Assinatura da própria família (dependem da
+  integração de cobrança, Fase 5).
 - Cálculo automático das datas de um ciclo a partir de
   `CicloPeriodicidade` (hoje o Master informa `dataInicio`/`dataFim`
   explicitamente ao fechar) — depende de um agendador de fechamento.

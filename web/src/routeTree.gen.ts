@@ -33,8 +33,13 @@ import { Route as AdminPainelRouteImport } from './routes/admin._painel'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminTrocarSenhaRouteImport } from './routes/admin.trocar-senha'
 import { Route as AdminPainelAdministradoresRouteImport } from './routes/admin._painel.administradores'
+import { Route as AdminPainelAssinaturasRouteImport } from './routes/admin._painel.assinaturas'
+import { Route as AdminPainelFamiliasRouteImport } from './routes/admin._painel.familias'
 import { Route as AdminPainelGruposRouteImport } from './routes/admin._painel.grupos'
+import { Route as AdminPainelMetricasRouteImport } from './routes/admin._painel.metricas'
 import { Route as AdminPainelPerfilRouteImport } from './routes/admin._painel.perfil'
+import { Route as AdminPainelSuporteRouteImport } from './routes/admin._painel.suporte'
+import { Route as AdminPainelFamiliasIdRouteImport } from './routes/admin._painel.familias.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -156,15 +161,40 @@ const AdminPainelAdministradoresRoute =
     path: '/administradores',
     getParentRoute: () => AdminPainelRoute,
   } as any)
+const AdminPainelAssinaturasRoute = AdminPainelAssinaturasRouteImport.update({
+  id: '/assinaturas',
+  path: '/assinaturas',
+  getParentRoute: () => AdminPainelRoute,
+} as any)
+const AdminPainelFamiliasRoute = AdminPainelFamiliasRouteImport.update({
+  id: '/familias',
+  path: '/familias',
+  getParentRoute: () => AdminPainelRoute,
+} as any)
 const AdminPainelGruposRoute = AdminPainelGruposRouteImport.update({
   id: '/grupos',
   path: '/grupos',
+  getParentRoute: () => AdminPainelRoute,
+} as any)
+const AdminPainelMetricasRoute = AdminPainelMetricasRouteImport.update({
+  id: '/metricas',
+  path: '/metricas',
   getParentRoute: () => AdminPainelRoute,
 } as any)
 const AdminPainelPerfilRoute = AdminPainelPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
   getParentRoute: () => AdminPainelRoute,
+} as any)
+const AdminPainelSuporteRoute = AdminPainelSuporteRouteImport.update({
+  id: '/suporte',
+  path: '/suporte',
+  getParentRoute: () => AdminPainelRoute,
+} as any)
+const AdminPainelFamiliasIdRoute = AdminPainelFamiliasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminPainelFamiliasRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -191,8 +221,13 @@ export interface FileRoutesByFullPath {
   '/admin/trocar-senha': typeof AdminTrocarSenhaRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/administradores': typeof AdminPainelAdministradoresRoute
+  '/admin/assinaturas': typeof AdminPainelAssinaturasRoute
+  '/admin/familias': typeof AdminPainelFamiliasRouteWithChildren
   '/admin/grupos': typeof AdminPainelGruposRoute
+  '/admin/metricas': typeof AdminPainelMetricasRoute
   '/admin/perfil': typeof AdminPainelPerfilRoute
+  '/admin/suporte': typeof AdminPainelSuporteRoute
+  '/admin/familias/$id': typeof AdminPainelFamiliasIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -217,8 +252,13 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/trocar-senha': typeof AdminTrocarSenhaRoute
   '/admin/administradores': typeof AdminPainelAdministradoresRoute
+  '/admin/assinaturas': typeof AdminPainelAssinaturasRoute
+  '/admin/familias': typeof AdminPainelFamiliasRouteWithChildren
   '/admin/grupos': typeof AdminPainelGruposRoute
+  '/admin/metricas': typeof AdminPainelMetricasRoute
   '/admin/perfil': typeof AdminPainelPerfilRoute
+  '/admin/suporte': typeof AdminPainelSuporteRoute
+  '/admin/familias/$id': typeof AdminPainelFamiliasIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -246,8 +286,13 @@ export interface FileRoutesById {
   '/admin/trocar-senha': typeof AdminTrocarSenhaRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/_painel/administradores': typeof AdminPainelAdministradoresRoute
+  '/admin/_painel/assinaturas': typeof AdminPainelAssinaturasRoute
+  '/admin/_painel/familias': typeof AdminPainelFamiliasRouteWithChildren
   '/admin/_painel/grupos': typeof AdminPainelGruposRoute
+  '/admin/_painel/metricas': typeof AdminPainelMetricasRoute
   '/admin/_painel/perfil': typeof AdminPainelPerfilRoute
+  '/admin/_painel/suporte': typeof AdminPainelSuporteRoute
+  '/admin/_painel/familias/$id': typeof AdminPainelFamiliasIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,8 +320,13 @@ export interface FileRouteTypes {
     | '/admin/trocar-senha'
     | '/admin/'
     | '/admin/administradores'
+    | '/admin/assinaturas'
+    | '/admin/familias'
     | '/admin/grupos'
+    | '/admin/metricas'
     | '/admin/perfil'
+    | '/admin/suporte'
+    | '/admin/familias/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -301,8 +351,13 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/trocar-senha'
     | '/admin/administradores'
+    | '/admin/assinaturas'
+    | '/admin/familias'
     | '/admin/grupos'
+    | '/admin/metricas'
     | '/admin/perfil'
+    | '/admin/suporte'
+    | '/admin/familias/$id'
   id:
     | '__root__'
     | '/'
@@ -329,8 +384,13 @@ export interface FileRouteTypes {
     | '/admin/trocar-senha'
     | '/admin/'
     | '/admin/_painel/administradores'
+    | '/admin/_painel/assinaturas'
+    | '/admin/_painel/familias'
     | '/admin/_painel/grupos'
+    | '/admin/_painel/metricas'
     | '/admin/_painel/perfil'
+    | '/admin/_painel/suporte'
+    | '/admin/_painel/familias/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -517,11 +577,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPainelAdministradoresRouteImport
       parentRoute: typeof AdminPainelRoute
     }
+    '/admin/_painel/assinaturas': {
+      id: '/admin/_painel/assinaturas'
+      path: '/assinaturas'
+      fullPath: '/admin/assinaturas'
+      preLoaderRoute: typeof AdminPainelAssinaturasRouteImport
+      parentRoute: typeof AdminPainelRoute
+    }
+    '/admin/_painel/familias': {
+      id: '/admin/_painel/familias'
+      path: '/familias'
+      fullPath: '/admin/familias'
+      preLoaderRoute: typeof AdminPainelFamiliasRouteImport
+      parentRoute: typeof AdminPainelRoute
+    }
     '/admin/_painel/grupos': {
       id: '/admin/_painel/grupos'
       path: '/grupos'
       fullPath: '/admin/grupos'
       preLoaderRoute: typeof AdminPainelGruposRouteImport
+      parentRoute: typeof AdminPainelRoute
+    }
+    '/admin/_painel/metricas': {
+      id: '/admin/_painel/metricas'
+      path: '/metricas'
+      fullPath: '/admin/metricas'
+      preLoaderRoute: typeof AdminPainelMetricasRouteImport
       parentRoute: typeof AdminPainelRoute
     }
     '/admin/_painel/perfil': {
@@ -530,6 +611,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/perfil'
       preLoaderRoute: typeof AdminPainelPerfilRouteImport
       parentRoute: typeof AdminPainelRoute
+    }
+    '/admin/_painel/suporte': {
+      id: '/admin/_painel/suporte'
+      path: '/suporte'
+      fullPath: '/admin/suporte'
+      preLoaderRoute: typeof AdminPainelSuporteRouteImport
+      parentRoute: typeof AdminPainelRoute
+    }
+    '/admin/_painel/familias/$id': {
+      id: '/admin/_painel/familias/$id'
+      path: '/$id'
+      fullPath: '/admin/familias/$id'
+      preLoaderRoute: typeof AdminPainelFamiliasIdRouteImport
+      parentRoute: typeof AdminPainelFamiliasRoute
     }
   }
 }
@@ -566,16 +661,35 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface AdminPainelFamiliasRouteChildren {
+  AdminPainelFamiliasIdRoute: typeof AdminPainelFamiliasIdRoute
+}
+
+const AdminPainelFamiliasRouteChildren: AdminPainelFamiliasRouteChildren = {
+  AdminPainelFamiliasIdRoute: AdminPainelFamiliasIdRoute,
+}
+
+const AdminPainelFamiliasRouteWithChildren =
+  AdminPainelFamiliasRoute._addFileChildren(AdminPainelFamiliasRouteChildren)
+
 interface AdminPainelRouteChildren {
   AdminPainelAdministradoresRoute: typeof AdminPainelAdministradoresRoute
+  AdminPainelAssinaturasRoute: typeof AdminPainelAssinaturasRoute
+  AdminPainelFamiliasRoute: typeof AdminPainelFamiliasRouteWithChildren
   AdminPainelGruposRoute: typeof AdminPainelGruposRoute
+  AdminPainelMetricasRoute: typeof AdminPainelMetricasRoute
   AdminPainelPerfilRoute: typeof AdminPainelPerfilRoute
+  AdminPainelSuporteRoute: typeof AdminPainelSuporteRoute
 }
 
 const AdminPainelRouteChildren: AdminPainelRouteChildren = {
   AdminPainelAdministradoresRoute: AdminPainelAdministradoresRoute,
+  AdminPainelAssinaturasRoute: AdminPainelAssinaturasRoute,
+  AdminPainelFamiliasRoute: AdminPainelFamiliasRouteWithChildren,
   AdminPainelGruposRoute: AdminPainelGruposRoute,
+  AdminPainelMetricasRoute: AdminPainelMetricasRoute,
   AdminPainelPerfilRoute: AdminPainelPerfilRoute,
+  AdminPainelSuporteRoute: AdminPainelSuporteRoute,
 }
 
 const AdminPainelRouteWithChildren = AdminPainelRoute._addFileChildren(

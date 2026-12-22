@@ -12,8 +12,22 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { criarGrupo, editarGrupo, listarGrupos, removerGrupo, type Grupo } from "@/lib/admin-api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  PERMISSOES_PAINEL,
+  criarGrupo,
+  editarGrupo,
+  listarGrupos,
+  removerGrupo,
+  type Grupo,
+} from "@/lib/admin-api";
 import { ApiError, errMsg } from "@/lib/api";
 
 export const Route = createFileRoute("/admin/_painel/grupos")({
@@ -59,9 +73,13 @@ function GruposPage() {
         description="Cada administrador pertence a um grupo, que define suas permissões."
         actions={
           isOwner ? (
-            <Button onClick={() => setForm("new")}><Plus className="size-4" /> Novo grupo</Button>
+            <Button onClick={() => setForm("new")}>
+              <Plus className="size-4" /> Novo grupo
+            </Button>
           ) : !loading ? (
-            <Badge variant="outline" className="gap-1 py-1.5"><Lock className="size-3" /> Somente leitura — alterações exclusivas do Owner</Badge>
+            <Badge variant="outline" className="gap-1 py-1.5">
+              <Lock className="size-3" /> Somente leitura — alterações exclusivas do Owner
+            </Badge>
           ) : null
         }
       />
@@ -81,14 +99,34 @@ function GruposPage() {
                   <div className="min-w-0 flex-1">
                     <h3 className="flex items-center gap-2 text-lg font-extrabold">
                       {g.nome}
-                      {g.sistema && <Badge variant="outline" className="gap-1"><Lock className="size-3" /> Fixo</Badge>}
+                      {g.sistema && (
+                        <Badge variant="outline" className="gap-1">
+                          <Lock className="size-3" /> Fixo
+                        </Badge>
+                      )}
                     </h3>
-                    <p className="text-sm text-muted-foreground">{g.descricao || "Sem descrição"}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {g.descricao || "Sem descrição"}
+                    </p>
                   </div>
                   {isOwner && !g.sistema && (
                     <div className="flex">
-                      <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => setForm(g)}><Pencil className="size-4" /></Button>
-                      <Button size="icon" variant="ghost" aria-label="Remover" onClick={() => setRm(g)}><Trash2 className="size-4 text-destructive" /></Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Editar"
+                        onClick={() => setForm(g)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Remover"
+                        onClick={() => setRm(g)}
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -96,9 +134,19 @@ function GruposPage() {
                   Permissões · {on.length} de {perms.length} ativas
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {g.sistema && perms.length === 0 && <Badge className="bg-primary-soft text-primary hover:bg-primary-soft">Acesso total</Badge>}
+                  {g.sistema && perms.length === 0 && (
+                    <Badge className="bg-primary-soft text-primary hover:bg-primary-soft">
+                      Acesso total
+                    </Badge>
+                  )}
                   {perms.map(([k, v]) => (
-                    <Badge key={k} variant={v ? "secondary" : "outline"} className={v ? "" : "text-muted-foreground line-through"}>{k}</Badge>
+                    <Badge
+                      key={k}
+                      variant={v ? "secondary" : "outline"}
+                      className={v ? "" : "text-muted-foreground line-through"}
+                    >
+                      {PERMISSOES_PAINEL.find((x) => x.chave === k)?.rotulo ?? k}
+                    </Badge>
                   ))}
                 </div>
               </article>
@@ -106,7 +154,9 @@ function GruposPage() {
           })}
         </div>
       )}
-      {form && isOwner && <GrupoDialog grupo={form === "new" ? null : form} onClose={() => setForm(null)} />}
+      {form && isOwner && (
+        <GrupoDialog grupo={form === "new" ? null : form} onClose={() => setForm(null)} />
+      )}
       <ConfirmDialog
         open={!!rm}
         onOpenChange={(o) => !o && setRm(null)}
@@ -124,21 +174,13 @@ function GrupoDialog({ grupo, onClose }: { grupo: Grupo | null; onClose: () => v
   const qc = useQueryClient();
   const [nome, setNome] = useState(grupo?.nome ?? "");
   const [descricao, setDescricao] = useState(grupo?.descricao ?? "");
-  const [perms, setPerms] = useState<[string, boolean][]>(Object.entries(grupo?.permissoes ?? {}));
-  const [nova, setNova] = useState("");
+  const [perms, setPerms] = useState<Record<string, boolean>>({ ...(grupo?.permissoes ?? {}) });
   const [err, setErr] = useState<string | null>(null);
-
-  const add = () => {
-    const k = nova.trim();
-    if (!k || perms.some(([x]) => x === k)) return;
-    setPerms((p) => [...p, [k, true]]);
-    setNova("");
-  };
 
   const m = useMutation({
     mutationFn: () => {
       if (!nome.trim()) throw new Error("Informe o nome.");
-      const d = { nome: nome.trim(), descricao: descricao.trim() || null, permissoes: Object.fromEntries(perms) };
+      const d = { nome: nome.trim(), descricao: descricao.trim() || null, permissoes: perms };
       return grupo ? editarGrupo(grupo.id, d) : criarGrupo(d);
     },
     onSuccess: () => {
@@ -158,40 +200,68 @@ function GrupoDialog({ grupo, onClose }: { grupo: Grupo | null; onClose: () => v
           <DialogDescription>Defina o nome e quais permissões o grupo possui.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <Field label="Nome" htmlFor="g-nome"><Input id="g-nome" value={nome} onChange={(e) => setNome(e.target.value)} /></Field>
-          <Field label="Descrição" htmlFor="g-desc"><Textarea id="g-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} /></Field>
-          <Field label="Permissões">
+          <Field label="Nome" htmlFor="g-nome">
+            <Input id="g-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+          </Field>
+          <Field label="Descrição" htmlFor="g-desc">
+            <Textarea
+              id="g-desc"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+          </Field>
+          <Field label="Áreas do painel">
             <div className="grid gap-2">
-              {perms.map(([k, v], i) => (
-                <div key={k} className="flex items-center gap-2 rounded-lg border px-3 py-2">
-                  <code className="flex-1 truncate text-sm">{k}</code>
-                  <Switch checked={v} onCheckedChange={(b) => setPerms((p) => p.map((x, j) => (j === i ? [x[0], b] : x)))} aria-label={k} />
-                  <Button size="icon" variant="ghost" aria-label={`Remover ${k}`} onClick={() => setPerms((p) => p.filter((_, j) => j !== i))}>
-                    <X className="size-4" />
-                  </Button>
+              {PERMISSOES_PAINEL.map(({ chave, rotulo }) => (
+                <div key={chave} className="flex items-center gap-3 rounded-lg border px-3 py-2">
+                  <span className="flex-1 text-sm">{rotulo}</span>
+                  <Switch
+                    checked={perms[chave] === true}
+                    onCheckedChange={(b) => setPerms((p) => ({ ...p, [chave]: b }))}
+                    aria-label={rotulo}
+                  />
                 </div>
               ))}
-              <div className="flex gap-2">
-                <Input
-                  placeholder="nova chave, ex. familias.ler"
-                  value={nova}
-                  onChange={(e) => setNova(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      add();
-                    }
-                  }}
-                />
-                <Button type="button" variant="outline" onClick={add}><Plus className="size-4" /> Adicionar</Button>
-              </div>
+              {Object.keys(perms)
+                .filter((k) => !PERMISSOES_PAINEL.some((p) => p.chave === k))
+                .map((k) => (
+                  <div
+                    key={k}
+                    className="flex items-center gap-3 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground"
+                  >
+                    <code className="flex-1 truncate">{k}</code>
+                    <span>chave antiga, sem efeito</span>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Remover ${k}`}
+                      onClick={() =>
+                        setPerms((p) =>
+                          Object.fromEntries(Object.entries(p).filter(([x]) => x !== k)),
+                        )
+                      }
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                ))}
             </div>
           </Field>
           {err && <p className="text-sm font-medium text-destructive">{err}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button disabled={m.isPending} onClick={() => { setErr(null); m.mutate(); }}>{m.isPending ? "Salvando…" : "Salvar"}</Button>
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={m.isPending}
+            onClick={() => {
+              setErr(null);
+              m.mutate();
+            }}
+          >
+            {m.isPending ? "Salvando…" : "Salvar"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

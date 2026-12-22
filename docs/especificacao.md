@@ -268,11 +268,17 @@ o que aquele administrador pode fazer:
   (`permissoes`, um mapa chave→booleano) livre para representar as áreas do
   painel que aquele grupo pode acessar. Só um Owner convida administradores,
   cria/edita/exclui grupos ou reatribui o grupo de um administrador
-  existente. **Ainda não é aplicado**: nenhum endpoint hoje lê essas chaves
-  para decidir o que um administrador pode fazer — a única distinção real
-  de acesso é Owner vs. não-Owner. O mapa de permissões existe pronto para
-  quando houver mais telas administrativas a gatear granularmente (previsto
-  para a Fase 4, junto das telas Famílias/Assinaturas/Suporte/Métricas).
+  existente.
+- **Permissões por área (aplicadas desde a Fase 4).** O mapa `permissoes`
+  usa quatro chaves, uma por área do painel: `metricas`, `familias`,
+  `assinaturas` e `suporte`. Cada endpoint de `/api/admin/...` dessas áreas
+  exige a chave correspondente: Owner tem todas; nos demais grupos, chave
+  ausente ou `false` = acesso negado (403). A permissão é lida do banco a
+  cada requisição, então mudar o grupo ou desativar o administrador vale na
+  hora, mesmo com token ainda válido. Administradores, grupos e perfil
+  continuam sendo só do Owner (escrita) ou de qualquer administrador
+  (leitura). Chaves antigas fora dessas quatro (ex.: `gerenciarAdministradores`)
+  são ignoradas.
 
 Esse plano de autenticação/autorização é totalmente separado do login do
 Master/Comum (entidade própria `Administrador`, sem `familia_id`, claims de
@@ -281,15 +287,22 @@ para os detalhes de implementação e segregação.
 
 ### Telas do Administrador
 
+Suspender uma família bloqueia o login do Master e invalida, em até 30 s,
+os tokens de Master e Comum já emitidos; os dados são mantidos e reativar
+desfaz. A tela de Assinaturas é somente leitura até a integração de
+cobrança (Fase 5). O MRR soma o preço mensal das assinaturas `Ativa`
+(trial e inadimplentes ficam de fora) e o churn é canceladas nos últimos 30
+dias ÷ (ativas + canceladas nesse período).
+
 | Tela | Conteúdo | Status |
 |---|---|---|
-| Dashboard Geral | Métricas de adoção (famílias ativas, MRR, churn), gráfico de crescimento | Pendente |
-| Famílias | Lista de famílias, status da assinatura, ações de suspender/reativar | Pendente |
-| Detalhe da Família | Dados da família, Masters vinculados, filhos, plano, histórico de billing | Pendente |
+| Dashboard Geral | Métricas de adoção (famílias ativas, MRR, churn), gráfico de crescimento | Implementada |
+| Famílias | Lista de famílias, status da assinatura, ações de suspender/reativar | Implementada |
+| Detalhe da Família | Dados da família, Masters vinculados, filhos, plano, histórico de billing | Implementada |
 | Administradores | Lista de administradores, convite (com senha temporária), edição de grupo, desativação | Implementada |
 | Grupos de Acesso | CRUD de grupos de administrador e suas permissões (grupo Owner protegido) | Implementada |
-| Assinaturas | Lista de assinaturas, status de cobrança, planos, cancelamentos | Pendente |
-| Suporte | Fila de tickets/ocorrências reportados pelos Masters | Pendente |
+| Assinaturas | Lista de assinaturas, status de cobrança, planos, cancelamentos | Implementada |
+| Suporte | Fila de tickets/ocorrências reportados pelos Masters | Implementada |
 | Categorias Padrão | Gestão das categorias/tarefas padrão disponíveis a todas as famílias | Pendente |
 
 ## Fluxo de Convite

@@ -8,5 +8,7 @@ export function useAdminMe() {
   const me = admins.data ? findMe(admins.data) : undefined;
   const grupo = grupos.data?.find((g) => g.id === me?.grupoId);
   const isOwner = !!me && (me.grupoNome === "Owner" || (grupo?.sistema ?? false));
-  return { me, isOwner, loading: admins.isPending || grupos.isPending };
+  /** Owner tem todas as áreas; os demais, só as chaves ligadas no grupo (o backend confere de novo em cada rota). */
+  const pode = (chave: string) => isOwner || grupo?.permissoes?.[chave] === true;
+  return { me, isOwner, pode, loading: admins.isPending || grupos.isPending };
 }

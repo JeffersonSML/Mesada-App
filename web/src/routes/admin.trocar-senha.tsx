@@ -46,7 +46,7 @@ function TrocarSenhaPage() {
         <TrocarSenhaForm
           onDone={() => {
             toast.success("Senha alterada.");
-            navigate({ to: "/admin/administradores", replace: true });
+            navigate({ to: "/admin", replace: true });
           }}
         />
         <Button

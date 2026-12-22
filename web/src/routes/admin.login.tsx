@@ -30,7 +30,7 @@ function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (getAdminToken()) navigate({ to: mustChangePassword() ? "/admin/trocar-senha" : "/admin/administradores", replace: true });
+    if (getAdminToken()) navigate({ to: mustChangePassword() ? "/admin/trocar-senha" : "/admin", replace: true });
   }, [navigate]);
 
   const onSubmit = async (e: FormEvent) => {
@@ -40,7 +40,7 @@ function AdminLoginPage() {
     try {
       const r = await adminLogin(email.trim(), senha);
       setAdminSession(r.token, !!r.deveTrocarSenha);
-      navigate({ to: r.deveTrocarSenha ? "/admin/trocar-senha" : "/admin/administradores", replace: true });
+      navigate({ to: r.deveTrocarSenha ? "/admin/trocar-senha" : "/admin", replace: true });
     } catch (err) {
       setError(errMsg(err));
     } finally {
