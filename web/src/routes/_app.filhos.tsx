@@ -189,6 +189,7 @@ function FilhosPage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      className="size-11 md:size-9"
                       aria-label={`Editar ${f.nome}`}
                       onClick={() => setEditing(f)}
                     >
@@ -197,6 +198,7 @@ function FilhosPage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      className="size-11 md:size-9"
                       aria-label={`Remover ${f.nome}`}
                       onClick={() => setRemoving(f)}
                     >
