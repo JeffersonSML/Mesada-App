@@ -43,6 +43,15 @@ Segundo serviço no mesmo projeto do backend: Root Directory `web`, build pelo
 backend. Depois de gerar o domínio público do Web, adicione-o ao CORS do
 backend (`Cors__OrigensPermitidas__2=https://<dominio-do-web>`).
 
+## Design (skill Impeccable)
+
+O repositório inclui a skill [Impeccable](https://github.com/pbakaus/impeccable)
+(Apache-2.0, v4.13.16) em `.claude/skills/impeccable`, usada pelo Claude Code
+nas tarefas de design do Web (`/impeccable`, `/impeccable audit`, `polish`...).
+Foi instalada sem os hooks do projeto original. Alguns comandos baixam o
+binário "engine" do GitHub Releases na primeira execução. Para atualizar:
+`npx impeccable update`.
+
 ## Notas
 
 O app mobile nunca replica telas de cadastro — apenas consome a API para
