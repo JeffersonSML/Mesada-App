@@ -3,6 +3,7 @@ package com.mesadaapp.mobile.core.api
 import com.mesadaapp.mobile.core.ExecucaoPendente
 import com.mesadaapp.mobile.core.StatusExecucaoLocal
 import java.time.Instant
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.Json
  * quebra aqui antes de quebrar no aparelho. Valores em dinheiro vêm como número JSON (Double basta para
  * exibição; o cálculo é sempre do servidor). Enums vêm como texto: "Feito", "Parcial", "NaoFeito", "Pendente"...
  */
+@OptIn(ExperimentalSerializationApi::class)
 val ApiJson: Json = Json {
     ignoreUnknownKeys = true // o backend pode ganhar campos sem quebrar apps antigos
     explicitNulls = false

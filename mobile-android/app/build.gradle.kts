@@ -46,6 +46,8 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        // TopAppBar & cia. ainda são marcados como experimentais no Material3; o app usa só componentes estáveis na prática.
+        freeCompilerArgs += "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
     }
 
 }
