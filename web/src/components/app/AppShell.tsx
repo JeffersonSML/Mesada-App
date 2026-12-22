@@ -17,7 +17,7 @@ import {
   Home,
   UserCircle,
 } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { clearToken } from "@/lib/api";
@@ -39,42 +39,34 @@ export const NAV = [
   { to: "/perfil", label: "Meu Perfil", icon: UserCircle },
 ] as const;
 
-function CoinMark({ size = 36 }: { size?: number }) {
-  const id = useId();
+function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 200 200">
-      <defs>
-        <radialGradient id={`coinGrad-${id}`} cx="35%" cy="28%" r="80%">
-          <stop offset="0%" stopColor="#FF9A5C" />
-          <stop offset="60%" stopColor="#F4601F" />
-          <stop offset="100%" stopColor="#C8460C" />
-        </radialGradient>
-        <linearGradient id={`mGrad-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#14110F" />
-          <stop offset="100%" stopColor="#0A0807" />
-        </linearGradient>
-      </defs>
-      <circle cx="100" cy="100" r="97" fill="none" stroke="#A83B09" strokeWidth="7" strokeDasharray="2.5 3" />
-      <circle cx="100" cy="100" r="92" fill="#D6540F" />
-      <circle cx="100" cy="100" r="92" fill="none" stroke="#FFE4C7" strokeWidth="5" opacity="0.4" strokeDasharray="144 434" transform="rotate(-135 100 100)" />
-      <circle cx="100" cy="100" r="76" fill={`url(#coinGrad-${id})`} />
-      <circle cx="100" cy="100" r="76" fill="none" stroke="#A83B09" strokeWidth="2.5" opacity="0.5" />
-      <text x="103" y="144" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="900" fontSize="106" fill="#0A0807" opacity="0.45">M</text>
-      <text x="100" y="141" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="900" fontSize="106" fill={`url(#mGrad-${id})`}>M</text>
-    </svg>
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+      className="grid shrink-0 place-items-center rounded-lg bg-primary font-display text-base font-extrabold leading-none text-primary-foreground"
+    >
+      M
+    </span>
   );
 }
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand({ compact = false, tone = "default" }: { compact?: boolean; tone?: "default" | "onDark" }) {
+  const onDark = tone === "onDark";
   return (
     <div className="flex items-center gap-2.5">
-      <CoinMark size={36} />
+      <LogoMark size={32} />
       {!compact && (
         <div className="leading-tight">
-          <div className="font-display text-base font-extrabold tracking-tight text-sidebar-foreground">
+          <div
+            className={cn(
+              "font-display text-base font-bold tracking-tight",
+              onDark ? "text-white" : "text-sidebar-accent-foreground dark:text-sidebar-foreground",
+            )}
+          >
             MesadApp
           </div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-sidebar-foreground/60">
+          <div className={cn("text-xs font-medium", onDark ? "text-white/65" : "text-muted-foreground")}>
             Painel do responsável
           </div>
         </div>
@@ -91,9 +83,9 @@ function NavLinks({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
           key={to}
           to={to}
           onClick={onNavigate}
-          className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
           activeProps={{
-            className: "bg-sidebar-accent text-sidebar-accent-foreground shadow-soft",
+            className: "bg-sidebar-accent text-sidebar-accent-foreground",
           }}
         >
           {({ isActive }) => (
@@ -101,7 +93,7 @@ function NavLinks({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
               <Icon
                 className={cn(
                   "size-4.5 shrink-0 transition-colors",
-                  isActive ? "text-sidebar-primary" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground",
+                  isActive ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-accent-foreground",
                 )}
               />
               <span className="truncate">{label}</span>
@@ -115,19 +107,19 @@ function NavLinks({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
 
 function SidebarBody({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout: () => void }) {
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+    <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="px-5 pb-4 pt-6">
         <Brand />
       </div>
-      <div className="flex-1 overflow-y-auto px-3">
+      <div className="flex-1 overflow-y-auto px-3 pt-2">
         <NavLinks onNavigate={onNavigate} />
       </div>
       <div className="border-t border-sidebar-border p-3">
         <button
           onClick={onLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
         >
-          <LogOut className="size-4.5 text-sidebar-foreground/50" />
+          <LogOut className="size-4.5 text-sidebar-foreground/55" />
           Sair da conta
         </button>
       </div>
@@ -165,10 +157,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SidebarBody onNavigate={() => setOpen(false)} onLogout={logout} />
               </SheetContent>
             </Sheet>
-            <span className="font-display text-base font-extrabold">MesadApp</span>
+            <span className="font-display text-base font-bold">MesadApp</span>
           </div>
           <div className="hidden text-sm text-muted-foreground lg:block">
-            Bem-vindo(a) de volta. Aqui está o resumo da sua família.
+            Resumo da sua família
           </div>
           <div className="flex items-center gap-2">
             <Button

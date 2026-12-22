@@ -72,16 +72,16 @@ function LoginPage() {
   return (
     <div className="relative grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <ThemeToggle />
-      <aside className="relative hidden overflow-hidden bg-hero-gradient p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-hero-gradient p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="absolute inset-0 bg-dots opacity-60" />
         <div className="relative">
-          <Brand />
+          <Brand tone="onDark" />
         </div>
         <div className="relative max-w-md">
           <h1 className="text-4xl font-black leading-tight">
-            Mesada com propósito, <span className="text-sidebar-primary">sem dor de cabeça</span>.
+            Mesada com propósito, <span className="text-[oklch(0.82_0.11_277)]">sem dor de cabeça</span>.
           </h1>
-          <p className="mt-4 text-base text-sidebar-foreground/75">
+          <p className="mt-4 text-base text-white/75">
             Acompanhe tarefas, aprove conquistas e ensine seus filhos a cuidar do próprio dinheiro —
             tudo em um painel feito para o responsável.
           </p>
@@ -92,15 +92,15 @@ function LoginPage() {
               { icon: LineChart, text: "Evolução de cada filho ao longo do tempo" },
             ].map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
-                <span className="grid size-8 place-items-center rounded-lg bg-sidebar-accent">
-                  <Icon className="size-4 text-sidebar-primary" />
+                <span className="grid size-8 place-items-center rounded-lg bg-white/10">
+                  <Icon className="size-4 text-[oklch(0.82_0.11_277)]" />
                 </span>
                 {text}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-sidebar-foreground/50">© 2026 MesadApp</p>
+        <p className="relative text-xs text-white/50">© 2026 MesadApp</p>
       </aside>
 
       <main className="flex items-center justify-center px-6 py-12">
