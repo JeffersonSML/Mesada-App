@@ -63,7 +63,14 @@ function AprovacoesPage() {
   });
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
-  const [lote, setLote] = useState<boolean | null>(null);
+  const [lote, setLote] = useState<boolean>(true);
+  const [loteAberto, setLoteAberto] = useState(false);
+  const [qtdLote, setQtdLote] = useState(0);
+  const abrirLote = (ok: boolean, qtd: number) => {
+    setQtdLote(qtd);
+    setLote(ok);
+    setLoteAberto(true);
+  };
 
   const refrescar = () => {
     qc.invalidateQueries({ queryKey: ["pendentes"] });
@@ -97,12 +104,12 @@ function AprovacoesPage() {
       if (feitas === total) toast.success(`${feitas} execuções ${verbo}.`);
       else toast.warning(`${feitas} de ${total} execuções ${verbo}. As demais continuam na fila.`);
       setMarcadas(new Set());
-      setLote(null);
+      setLoteAberto(false);
       refrescar();
     },
     onError: (e) => {
       toast.error(errMsg(e));
-      setLote(null);
+      setLoteAberto(false);
     },
   });
 
@@ -200,11 +207,15 @@ function AprovacoesPage() {
                       variant="outline"
                       size="sm"
                       disabled={ocupado}
-                      onClick={() => setLote(false)}
+                      onClick={() => abrirLote(false, marcadasVisiveis.length)}
                     >
                       <X className="size-4" /> Rejeitar
                     </Button>
-                    <Button size="sm" disabled={ocupado} onClick={() => setLote(true)}>
+                    <Button
+                      size="sm"
+                      disabled={ocupado}
+                      onClick={() => abrirLote(true, marcadasVisiveis.length)}
+                    >
                       <Check className="size-4" /> Aprovar selecionadas
                     </Button>
                   </div>
@@ -235,14 +246,14 @@ function AprovacoesPage() {
       )}
 
       <ConfirmDialog
-        open={lote !== null}
-        onOpenChange={(o) => !o && setLote(null)}
+        open={loteAberto}
+        onOpenChange={setLoteAberto}
         title={lote ? "Aprovar as execuções selecionadas?" : "Rejeitar as execuções selecionadas?"}
-        description={`${marcadasVisiveis.length} ${marcadasVisiveis.length === 1 ? "execução será" : "execuções serão"} ${lote ? "aprovadas e entram no cálculo da mesada" : "rejeitadas e não entram no cálculo da mesada"}.`}
+        description={`${qtdLote} ${qtdLote === 1 ? "execução será" : "execuções serão"} ${lote ? "aprovadas e entram no cálculo da mesada" : "rejeitadas e não entram no cálculo da mesada"}.`}
         confirmLabel={lote ? "Aprovar" : "Rejeitar"}
         destructive={lote === false}
         pending={emLote.isPending}
-        onConfirm={() => lote !== null && emLote.mutate({ ids: marcadasVisiveis, ok: lote })}
+        onConfirm={() => emLote.mutate({ ids: marcadasVisiveis, ok: lote })}
       />
     </>
   );

@@ -30,12 +30,15 @@ export function LinhaAprovacao({
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5">
       {selecao && (
-        <Checkbox
-          checked={selecao.marcada}
-          onCheckedChange={selecao.alternar}
-          aria-label={`Selecionar execução de ${data}`}
-          disabled={busy}
-        />
+        <span className="-m-3 grid size-11 place-items-center">
+          <Checkbox
+            checked={selecao.marcada}
+            onCheckedChange={selecao.alternar}
+            aria-label={`Selecionar execução de ${data}`}
+            disabled={busy}
+            className="size-5"
+          />
+        </span>
       )}
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
