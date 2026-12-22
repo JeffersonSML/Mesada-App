@@ -47,6 +47,21 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Chave)),
             RoleClaimType = MesadaClaimTypes.Papel,
         };
+
+        // Família suspensa pelo Administrador perde o acesso na hora (cache de 30 s), inclusive com token ainda válido.
+        bearerOptions.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var papel = contexto.Principal?.FindFirst(MesadaClaimTypes.Papel)?.Value;
+                if (papel is not (MesadaPapeis.Master or MesadaPapeis.Comum)) return;
+
+                var familia = contexto.Principal?.FindFirst(MesadaClaimTypes.FamiliaId)?.Value;
+                var checker = contexto.HttpContext.RequestServices.GetRequiredService<IFamiliaAtivaChecker>();
+                if (!Guid.TryParse(familia, out var familiaId) || !await checker.EstaAtivaAsync(familiaId, contexto.HttpContext.RequestAborted))
+                    contexto.Fail("Família com acesso suspenso ou inexistente.");
+            },
+        };
     });
 
 builder.Services.AddAuthorization();
