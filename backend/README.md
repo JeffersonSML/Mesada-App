@@ -209,6 +209,16 @@ livremente pelo Owner.
   `GET /api/tarefas/minhas` ganhou `tipoEvidencia`. Enviar foto **não é
   obrigatório** para marcar nem para aprovar a tarefa: o Master decide ao
   ver (ou não ver) a foto.
+- **E-mails (Resend)**: boas-vindas no cadastro, redefinição de senha,
+  "tarefa aguardando aprovação" (um aviso por fila de pendentes) e "mesada
+  fechada". Destinatários = Masters ativos + e-mails extras ativos, sem
+  repetir. `GET /api/notificacoes/email` e
+  `PUT /api/notificacoes/email/{AprovacaoNecessaria|MesadaFechada}`
+  (`{ "ativo": bool }`) ligam/desligam cada aviso por família (ligado por
+  padrão). Falha do provedor nunca derruba o fluxo (limite de 8 s, só log
+  com o domínio do destinatário). Sem `Email__ResendApiKey` o app sobe e o
+  e-mail vira aviso no log, sem o corpo. Telefones cadastrados ainda não
+  recebem nada (SMS não existe); avisos ao filho dependem do push (FCM).
 - **Suporte (Master)**: `POST /api/suporte/tickets` abre um ticket
   (assunto 3–150 caracteres, prioridade `baixa|normal|alta|urgente`) e
   `GET /api/suporte/tickets` lista os da própria família (RLS). Ainda não

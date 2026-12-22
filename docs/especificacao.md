@@ -157,9 +157,9 @@ pode configurar, por família, quais eventos geram notificação em cada canal.
 | Evento | Destinatário |
 |---|---|
 | Tarefa pendente | Comum |
-| Aprovação necessária | Master(es) |
+| Aprovação necessária | Master(es) — e-mail implementado (um aviso por fila); push pendente |
 | Tarefa aprovada/rejeitada | Comum |
-| Mesada fechada (ciclo) | Master(es) e Comum |
+| Mesada fechada (ciclo) | Master(es) e Comum — e-mail ao Master implementado; Comum depende do push |
 | Tarefa avulsa expirando | Comum e Master(es) |
 
 ## Planos e Assinatura

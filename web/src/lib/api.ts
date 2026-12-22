@@ -383,6 +383,16 @@ export const atualizarDestinatario = (id: string, ativo: boolean) =>
   put<unknown>(`/api/notificacoes/destinatarios/${id}`, { ativo });
 export const removerDestinatario = (id: string) => del(`/api/notificacoes/destinatarios/${id}`);
 
+// ---- Avisos por e-mail ----
+export type EventoEmail = "AprovacaoNecessaria" | "MesadaFechada";
+export interface ConfigEmail {
+  evento: EventoEmail;
+  ativo: boolean;
+}
+export const listarConfigEmail = () => get<ConfigEmail[]>("/api/notificacoes/email");
+export const atualizarConfigEmail = (evento: EventoEmail, ativo: boolean) =>
+  put<ConfigEmail>(`/api/notificacoes/email/${evento}`, { ativo });
+
 // ---- Utils ----
 export const formatBRL = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);

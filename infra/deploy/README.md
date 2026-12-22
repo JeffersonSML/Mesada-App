@@ -51,8 +51,9 @@ por mim sem acesso a ela):
 | `ConnectionStrings__MesadaAdmin` | sim | Connection string da role `mesada_admin` (BYPASSRLS) |
 | `Jwt__Chave` | sim | 32+ bytes aleatórios — `openssl rand -base64 48` |
 | `PagarMe__SecretKey` | não* | Chave secreta Stone/Pagar.me (`sk_test_...` em sandbox). Vazio = módulo de pagamento inoperante, resto do sistema funciona |
-| `Email__ResendApiKey` | não* | Chave da API do Resend. Vazio = e-mails não são enviados |
-| `Email__RemetenteEmail` / `Email__RemetenteNome` | não | Remetente exibido nos e-mails |
+| `Email__ResendApiKey` | não* | Chave da API do Resend. Vazio = e-mails não são enviados (viram aviso no log, sem o corpo); nada quebra |
+| `Email__RemetenteEmail` / `Email__RemetenteNome` | não | Remetente exibido nos e-mails. **O domínio do remetente precisa estar verificado no Resend**, senão o envio é recusado |
+| `WebApp__UrlBaseWeb` | sim, se enviar e-mails | URL pública da Web — usada nos links dos e-mails (redefinição de senha, botões de aprovação/extrato). O padrão aponta para `localhost` |
 | `S3__AccessKey` / `S3__SecretKey` / `S3__BucketName` | sim, se usar evidências | Credenciais do storage de evidências |
 | `S3__ServiceUrl` | não | Vazio = AWS S3 real (usa `S3__Region`); preenchido = qualquer S3-compatível (MinIO, R2, Spaces) |
 | `Fcm__CaminhoServiceAccount` | não* | Caminho do JSON da service account do Firebase. Vazio = push não é enviado |
@@ -73,3 +74,15 @@ como erro quando aquele fluxo específico for exercitado, não no boot da API.
   (mesmo teste de fumaça feito nas Etapas 3 e 6).
 - **Nenhum deploy foi feito** em nenhuma plataforma — por decisão do
   responsável pelo produto nesta etapa.
+
+### Ligando o Resend (e-mails)
+
+1. Criar a conta em resend.com e **verificar o domínio** que vai enviar
+   (registros DNS SPF/DKIM que o próprio Resend mostra).
+2. Criar uma API key com permissão de envio.
+3. No serviço do backend no Railway: `Email__ResendApiKey`,
+   `Email__RemetenteEmail` (um endereço do domínio verificado) e
+   `WebApp__UrlBaseWeb` (endereço público da Web).
+4. Reiniciar o backend. Teste: cadastrar uma família com um e-mail seu e
+   conferir o e-mail de boas-vindas (e o log, se não chegar: falhas
+   aparecem como `Falha ao enviar e-mail ... para o domínio ...`).

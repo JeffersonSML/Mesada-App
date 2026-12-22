@@ -8,17 +8,35 @@ import { ConfirmDialog, EmptyState, ErrorAlert, Field } from "@/components/app/c
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Panel } from "@/components/app/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   criarDestinatario,
+  atualizarConfigEmail,
   atualizarDestinatario,
   errMsg,
+  listarConfigEmail,
   listarDestinatarios,
   removerDestinatario,
+  type ConfigEmail,
   type Destinatario,
+  type EventoEmail,
   type TipoDestinatario,
 } from "@/lib/api";
 
@@ -26,13 +44,74 @@ export const Route = createFileRoute("/_app/notificacoes")({
   head: () => ({
     meta: [
       { title: "Notificações — MesadApp" },
-      { name: "description", content: "Gerencie os e-mails e telefones que recebem os alertas da família." },
+      {
+        name: "description",
+        content: "Gerencie os e-mails e telefones que recebem os alertas da família.",
+      },
       { property: "og:title", content: "Notificações — MesadApp" },
-      { property: "og:description", content: "Gerencie os e-mails e telefones que recebem os alertas da família." },
+      {
+        property: "og:description",
+        content: "Gerencie os e-mails e telefones que recebem os alertas da família.",
+      },
     ],
   }),
   component: NotificacoesPage,
 });
+
+const AVISOS: Record<EventoEmail, { titulo: string; texto: string }> = {
+  AprovacaoNecessaria: {
+    titulo: "Tarefa aguardando aprovação",
+    texto:
+      "Quando um filho marca uma tarefa e a fila estava vazia. Se chegarem outras, avisamos de novo só depois que você zerar a fila.",
+  },
+  MesadaFechada: {
+    titulo: "Mesada fechada",
+    texto: "Quando você fecha o ciclo de um filho: período, valor a pagar e dívida, se houver.",
+  },
+};
+
+function AvisosPorEmail() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["config-email"], queryFn: listarConfigEmail });
+  const m = useMutation({
+    mutationFn: ({ evento, ativo }: { evento: EventoEmail; ativo: boolean }) =>
+      atualizarConfigEmail(evento, ativo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["config-email"] }),
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  return (
+    <Panel title="Avisos por e-mail" className="mb-6">
+      {q.isPending && <Skeleton className="mx-5 mb-5 h-16 rounded-lg" />}
+      {q.isError && (
+        <p className="px-5 pb-5 text-sm text-destructive">Não foi possível carregar os avisos.</p>
+      )}
+      {q.data && (
+        <ul className="divide-y border-t">
+          {q.data.map((c: ConfigEmail) => {
+            const a = AVISOS[c.evento];
+            return (
+              <li key={c.evento} className="flex items-start gap-4 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{a.titulo}</div>
+                  <p className="mt-0.5 max-w-xl text-sm text-muted-foreground">{a.texto}</p>
+                </div>
+                <Switch
+                  checked={c.ativo}
+                  disabled={m.isPending}
+                  onCheckedChange={(ativo) => m.mutate({ evento: c.evento, ativo })}
+                  aria-label={`${c.ativo ? "Desligar" : "Ligar"} o aviso: ${a.titulo}`}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="border-t px-5 py-3 text-sm text-muted-foreground">
+        Vão para os responsáveis ativos da família e para os e-mails extras abaixo.
+      </p>
+    </Panel>
+  );
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const E164_RE = /^\+[1-9]\d{6,14}$/;
@@ -75,7 +154,7 @@ function NotificacoesPage() {
     <div>
       <PageHeader
         title="Notificações"
-        description="E-mails e telefones extras que recebem os alertas da família, além do cadastro principal do responsável."
+        description="Escolha quais avisos chegam por e-mail e quem mais os recebe, além dos responsáveis. Telefones ficam guardados, mas ainda não recebem avisos."
         actions={
           <Button onClick={() => setNovo(true)}>
             <Plus className="size-4" /> Adicionar destinatário
@@ -83,7 +162,11 @@ function NotificacoesPage() {
         }
       />
 
-      {q.isError && <ErrorAlert title="Não foi possível carregar os destinatários" error={q.error} />}
+      <AvisosPorEmail />
+
+      {q.isError && (
+        <ErrorAlert title="Não foi possível carregar os destinatários" error={q.error} />
+      )}
 
       {q.isLoading ? (
         <div className="space-y-3">
@@ -105,7 +188,10 @@ function NotificacoesPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border bg-card">
           {lista.map((d) => (
-            <div key={d.id} className="flex items-center gap-3 border-b px-5 py-3.5 last:border-b-0">
+            <div
+              key={d.id}
+              className="flex items-center gap-3 border-b px-5 py-3.5 last:border-b-0"
+            >
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
                 {d.tipo === "Email" ? <Mail className="size-4" /> : <Phone className="size-4" />}
               </span>
@@ -115,7 +201,9 @@ function NotificacoesPage() {
                   {d.tipo === "Email" ? "E-mail" : "Telefone"}
                 </div>
               </div>
-              <Badge variant={d.ativo ? "default" : "outline"}>{d.ativo ? "Ativo" : "Inativo"}</Badge>
+              <Badge variant={d.ativo ? "default" : "outline"} className="hidden sm:inline-flex">
+                {d.ativo ? "Ativo" : "Inativo"}
+              </Badge>
               <Switch
                 checked={d.ativo}
                 disabled={toggle.isPending}
@@ -149,7 +237,13 @@ function NotificacoesPage() {
   );
 }
 
-function NovoDestinatarioDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+function NovoDestinatarioDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const qc = useQueryClient();
   const [tipo, setTipo] = useState<TipoDestinatario>("Email");
   const [valor, setValor] = useState("");
