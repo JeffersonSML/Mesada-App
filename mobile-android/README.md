@@ -9,7 +9,7 @@ completo, fluxo offline-first e telas em
 | Parte | Situação |
 |---|---|
 | `:core-logic` (fila offline, conflito, **contrato JSON com o backend**, sincronizador) | **Compilado e testado de verdade** (21 testes). Os testes de contrato leem respostas **reais** do backend (`core-logic/src/test/resources/fixtures`), então um campo renomeado lá quebra aqui. |
-| `:app` (telas, Room, Retrofit, WorkManager, FCM) | **Nunca compilado.** O sandbox de desenvolvimento não alcança `dl.google.com` (SDK/AndroidX). O primeiro build de verdade é o do GitHub Actions (abaixo): trate o primeiro resultado como a primeira revisão real e espere pequenos erros de compilação. |
+| `:app` (telas, Room, Retrofit, WorkManager, FCM) | **Compila** (o GitHub Actions gerou o APK de debug com sucesso). **Nunca foi executado** num aparelho ou emulador: o login por convite, a fila offline, a câmera, o saldo e o push só se confirmam instalando o APK e usando. Espere ajustes de comportamento no primeiro uso real. |
 | Push (FCM) | Código pronto; precisa do `google-services.json` do seu projeto Firebase (abaixo). Não testado com Firebase real. |
 | Contra o backend de produção | Não testado de ponta a ponta (o sandbox também não alcança o Railway). |
 

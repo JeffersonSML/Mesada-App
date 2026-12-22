@@ -38,7 +38,7 @@ class MinhasTarefasViewModel(private val tarefasRepository: TarefasRepository) :
             if (relatorio.sessaoExpirada) {
                 _sessaoExpirada.value = true
             } else {
-                val avisos = relatorio.rejeitadas.map { (e, motivo) -> motivo }
+                val avisos = relatorio.rejeitadas.map { (_, motivo) -> motivo }
                 if (avisos.isNotEmpty()) _aviso.value = avisos.joinToString("\n")
                 val resultado = tarefasRepository.atualizarTarefas()
                 if (resultado.isFailure && tarefas.value.isEmpty()) {
