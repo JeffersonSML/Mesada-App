@@ -5,10 +5,10 @@ primary_target: "web/src/routes/_app.notificacoes.tsx"
 related_targets: []
 ---
 
-# Surface brief: Notificações — avisos por e-mail (web/src/routes/_app.notificacoes.tsx)
+# Notificações
 
-Mundo: "financeiro claro" (DESIGN.md). Mode: Operate. Escopo desta rodada: só o painel "Avisos por e-mail" acima da lista de destinatários; o resto da tela segue como estava (restyle completo entra com as demais telas herdadas).
-Job: decidir quais e-mails o MesadApp manda e saber para quem vão.
-Proof: GET/PUT /api/notificacoes/email (dois eventos, ligados por padrão). O texto diz o que dispara cada aviso, inclusive a regra de "uma vez por fila" da aprovação; diz que telefones não recebem nada ainda.
-Forms: lista de duas linhas com Switch, dentro de um único Panel; sem cartão aninhado, sem eyebrow.
-A11y: Switch com aria-label que diz a ação e o aviso.
+Tela do Master para escolher quais avisos chegam por e-mail e por push, e quem mais recebe e-mails.
+
+- Dois `Panel` com o mesmo componente (`AvisosPorCanal`): uma linha por evento, texto curto e `Switch`; rodapé explica quem recebe.
+- Lista de destinatários extras abaixo, sem cartão dentro de cartão.
+- Mobile: o selo "Ativo" some; a linha mantém título, descrição e interruptor.

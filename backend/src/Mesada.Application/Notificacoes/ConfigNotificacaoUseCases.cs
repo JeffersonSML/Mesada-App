@@ -53,3 +53,52 @@ public sealed class AtualizarConfigEmailUseCase(
         return new ConfigEventoEmail(evento, ativo);
     }
 }
+
+public sealed record ConfigEventoPush(EventoNotificacao Evento, bool Ativo);
+
+/// <summary>Eventos que hoje geram push. Tarefa pendente e avulsa expirando dependem de agendador e ficam de fora.</summary>
+public static class EventosPorPush
+{
+    public static readonly IReadOnlyList<EventoNotificacao> Todos =
+        [EventoNotificacao.AprovacaoNecessaria, EventoNotificacao.TarefaAprovada, EventoNotificacao.TarefaRejeitada, EventoNotificacao.MesadaFechada];
+}
+
+public sealed class ListarConfigPushUseCase(INotificacaoConfigRepository config)
+{
+    public async Task<IReadOnlyList<ConfigEventoPush>> ExecutarAsync(CancellationToken ct = default)
+    {
+        var linhas = await config.ListarAsync(ct);
+        return EventosPorPush.Todos
+            .Select(e => new ConfigEventoPush(e, linhas.FirstOrDefault(l => l.Evento == e && l.Canal == CanalNotificacao.Push)?.Ativo ?? true))
+            .ToList();
+    }
+}
+
+public sealed class AtualizarConfigPushUseCase(
+    INotificacaoConfigRepository config, ITenantContextAccessor tenantContext, ITenantUnitOfWork unitOfWork)
+{
+    public async Task<ConfigEventoPush> ExecutarAsync(EventoNotificacao evento, bool ativo, CancellationToken ct = default)
+    {
+        if (!EventosPorPush.Todos.Contains(evento))
+            throw new ValidacaoException("Este evento ainda não envia push.");
+
+        var linha = await config.ObterAsync(evento, CanalNotificacao.Push, ct);
+        if (linha is null)
+        {
+            config.Adicionar(new NotificacaoConfig
+            {
+                Id = Guid.NewGuid(),
+                FamiliaId = tenantContext.FamiliaId ?? throw new InvalidOperationException("Requisição sem contexto de família."),
+                Evento = evento,
+                Canal = CanalNotificacao.Push,
+                Ativo = ativo,
+            });
+        }
+        else
+        {
+            linha.Ativo = ativo;
+        }
+        await unitOfWork.SaveChangesAsync(ct);
+        return new ConfigEventoPush(evento, ativo);
+    }
+}

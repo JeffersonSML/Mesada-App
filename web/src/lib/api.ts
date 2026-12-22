@@ -469,6 +469,16 @@ export async function tokenizarCartao(c: DadosCartao): Promise<string> {
   return json.id;
 }
 
+export type EventoPush =
+  "AprovacaoNecessaria" | "TarefaAprovada" | "TarefaRejeitada" | "MesadaFechada";
+export interface ConfigPush {
+  evento: EventoPush;
+  ativo: boolean;
+}
+export const listarConfigPush = () => get<ConfigPush[]>("/api/notificacoes/push");
+export const atualizarConfigPush = (evento: EventoPush, ativo: boolean) =>
+  put<ConfigPush>(`/api/notificacoes/push/${evento}`, { ativo });
+
 // ---- Utils ----
 export const formatBRL = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);

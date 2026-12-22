@@ -38,6 +38,10 @@ public sealed class FcmPushNotificationSender : IPushNotificationSender
         {
             await FirebaseMessaging.DefaultInstance.SendAsync(mensagem, ct);
         }
+        catch (FirebaseMessagingException ex) when (ex.MessagingErrorCode == MessagingErrorCode.Unregistered)
+        {
+            throw new PushTokenInvalidoException("Token FCM não existe mais.", ex);
+        }
         catch (Exception ex)
         {
             throw new PushNotificationException($"Falha ao enviar push via FCM: {ex.Message}", ex);

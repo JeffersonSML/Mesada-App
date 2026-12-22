@@ -98,7 +98,8 @@ public sealed class AprovarExecucaoUseCase(
     IExecucoesRepository execucoes,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<Execucao> ExecutarAsync(Guid id, CancellationToken ct = default)
     {
@@ -114,6 +115,8 @@ public sealed class AprovarExecucaoUseCase(
         execucao.AprovadoEm = clock.UtcNow;
 
         await unitOfWork.SaveChangesAsync(ct);
+        if (execucao.TarefaUsuario is { } tu)
+            await notificador.ExecucaoDecididaAsync(tu.UsuarioComumId, execucao.Id, tu.Tarefa?.Nome ?? "Tarefa", true, ct);
         return execucao;
     }
 }
@@ -122,7 +125,8 @@ public sealed class RejeitarExecucaoUseCase(
     IExecucoesRepository execucoes,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<Execucao> ExecutarAsync(Guid id, CancellationToken ct = default)
     {
@@ -138,6 +142,8 @@ public sealed class RejeitarExecucaoUseCase(
         execucao.AprovadoEm = clock.UtcNow;
 
         await unitOfWork.SaveChangesAsync(ct);
+        if (execucao.TarefaUsuario is { } tu)
+            await notificador.ExecucaoDecididaAsync(tu.UsuarioComumId, execucao.Id, tu.Tarefa?.Nome ?? "Tarefa", false, ct);
         return execucao;
     }
 }

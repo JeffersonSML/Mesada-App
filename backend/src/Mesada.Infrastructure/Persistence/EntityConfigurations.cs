@@ -336,3 +336,15 @@ public class RedefinicaoSenhaMasterConfiguration : IEntityTypeConfiguration<Rede
         builder.HasOne(r => r.UsuarioMaster).WithMany().HasForeignKey(r => r.UsuarioMasterId);
     }
 }
+
+public class DispositivoPushConfiguration : IEntityTypeConfiguration<DispositivoPush>
+{
+    public void Configure(EntityTypeBuilder<DispositivoPush> builder)
+    {
+        builder.ToTable("dispositivos_push");
+        builder.HasKey(d => d.Id);
+        builder.HasIndex(d => d.Token).IsUnique();
+        builder.Property(d => d.CreatedAt).ValueGeneratedOnAdd();
+        builder.Property(d => d.UpdatedAt).ValueGeneratedOnAddOrUpdate();
+    }
+}

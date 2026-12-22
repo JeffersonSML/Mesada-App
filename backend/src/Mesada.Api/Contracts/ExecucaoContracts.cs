@@ -53,3 +53,12 @@ public sealed record EvidenciaResponse(Guid Id, TipoEvidencia Tipo, string Url, 
 public sealed record ConfigEmailEventoResponse(EventoNotificacao Evento, bool Ativo);
 
 public sealed record AtualizarConfigEmailRequest(bool Ativo);
+
+public sealed record ConfigPushEventoResponse(EventoNotificacao Evento, bool Ativo);
+
+public sealed record AtualizarConfigPushRequest(bool Ativo);
+
+/// <summary>`token` é o token FCM do aparelho; `plataforma` é android, ios ou web.</summary>
+public sealed record RegistrarDispositivoRequest(string Token, string Plataforma);
+
+public sealed record RemoverDispositivoRequest(string Token);

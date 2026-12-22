@@ -93,7 +93,10 @@ Decisões e trade-offs desta etapa registrados em
   `POST /api/webhooks/pagarme` (Basic Auth, idempotente). Sem
   `PagarMe:SecretKey`, contratar responde 402 "pagamento não configurado".
 - **E-mail**: `IEmailSender` sobre o SDK oficial Resend.
-- **Push**: `IPushNotificationSender` sobre o SDK oficial FirebaseAdmin (FCM).
+- **Push**: `IPushNotificationSender` sobre o SDK oficial FirebaseAdmin (FCM),
+  com `IPushDispatcher` (paralelo, 8 s, nunca propaga falha, devolve tokens
+  mortos) e registro de aparelhos em `DispositivosController`. Sem
+  `Fcm:CaminhoServiceAccount` o envio vira aviso no log.
 - **Storage de evidências**: `IEvidenceStorageService` sobre o AWS SDK
   (`AWSSDK.S3`), apontável para qualquer S3-compatível via `S3:ServiceUrl`
   (MinIO em desenvolvimento).

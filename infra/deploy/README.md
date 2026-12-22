@@ -58,7 +58,7 @@ por mim sem acesso a ela):
 | `WebApp__UrlBaseWeb` | sim, se enviar e-mails | URL pública da Web — usada nos links dos e-mails (redefinição de senha, botões de aprovação/extrato). O padrão aponta para `localhost` |
 | `S3__AccessKey` / `S3__SecretKey` / `S3__BucketName` | sim, se usar evidências | Credenciais do storage de evidências |
 | `S3__ServiceUrl` | não | Vazio = AWS S3 real (usa `S3__Region`); preenchido = qualquer S3-compatível (MinIO, R2, Spaces) |
-| `Fcm__CaminhoServiceAccount` | não* | Caminho do JSON da service account do Firebase. Vazio = push não é enviado |
+| `Fcm__CaminhoServiceAccount` | não* | Caminho do JSON da service account do Firebase. Vazio = push vira aviso no log, nada quebra |
 
 \* Os três marcados com `*` fazem o respectivo recurso ficar inoperante sem
 travar o resto da aplicação — mas o objeto `IOptions` correspondente só é
@@ -98,6 +98,26 @@ como erro quando aquele fluxo específico for exercitado, não no boot da API.
    rodada em sandbox é que confirma, em especial o formato do payload dos
    webhooks (campo `subscription`/`invoice` do charge).
 6. Só então trocar para as chaves de produção.
+
+### Ligando o push (Firebase / FCM)
+
+1. Criar um projeto no Firebase Console e, em *Configurações do projeto →
+   Contas de serviço*, gerar uma chave privada (arquivo JSON).
+   **Esse arquivo é segredo: nunca vai para o Git nem para o chat.**
+2. No Railway o serviço só lê um *caminho de arquivo*. Duas formas:
+   um **Volume** montado no backend com o JSON dentro, apontando
+   `Fcm__CaminhoServiceAccount=/dados/firebase.json`; ou (mais simples) me
+   pedir para adaptar o backend a ler o JSON de uma variável
+   (`Fcm__ServiceAccountJson`) — hoje isso **não** existe.
+3. Aplicar no banco a migration `infra/db/migrations/027_dispositivos_push.sql`
+   (local e produção; o backend novo depende dela).
+4. Os apps mobile precisam do SDK do Firebase com o `google-services.json`
+   / `GoogleService-Info.plist` do **mesmo** projeto, pedir permissão de
+   notificação e chamar `POST /api/dispositivos` com o token (Fase 6).
+5. Teste: com um aparelho registrado, marcar uma tarefa como o filho e ver o
+   aviso no aparelho do Master (e o contrário ao aprovar). Falhas aparecem no
+   log como `Falha ao enviar push ...`. **Nada disto foi exercitado contra um
+   projeto Firebase real** — o fluxo foi testado com um provedor simulado.
 
 ### Ligando o Resend (e-mails)
 

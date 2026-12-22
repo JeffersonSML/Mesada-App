@@ -29,14 +29,18 @@ import {
 import {
   criarDestinatario,
   atualizarConfigEmail,
+  atualizarConfigPush,
   atualizarDestinatario,
   errMsg,
   listarConfigEmail,
+  listarConfigPush,
   listarDestinatarios,
   removerDestinatario,
   type ConfigEmail,
+  type ConfigPush,
   type Destinatario,
   type EventoEmail,
+  type EventoPush,
   type TipoDestinatario,
 } from "@/lib/api";
 
@@ -58,7 +62,9 @@ export const Route = createFileRoute("/_app/notificacoes")({
   component: NotificacoesPage,
 });
 
-const AVISOS: Record<EventoEmail, { titulo: string; texto: string }> = {
+type Aviso = { titulo: string; texto: string };
+
+const AVISOS_EMAIL: Record<EventoEmail, Aviso> = {
   AprovacaoNecessaria: {
     titulo: "Tarefa aguardando aprovação",
     texto:
@@ -70,25 +76,57 @@ const AVISOS: Record<EventoEmail, { titulo: string; texto: string }> = {
   },
 };
 
-function AvisosPorEmail() {
+const AVISOS_PUSH: Record<EventoPush, Aviso> = {
+  AprovacaoNecessaria: {
+    titulo: "Tarefa aguardando aprovação",
+    texto: "Para você, quando um filho marca uma tarefa e a fila estava vazia.",
+  },
+  TarefaAprovada: {
+    titulo: "Tarefa aprovada",
+    texto: "Para o filho, quando você aprova uma tarefa dele.",
+  },
+  TarefaRejeitada: {
+    titulo: "Tarefa não aprovada",
+    texto: "Para o filho, quando você rejeita uma tarefa dele.",
+  },
+  MesadaFechada: {
+    titulo: "Mesada fechada",
+    texto: "Para você e para o filho, quando o ciclo dele é fechado. O texto não traz valores.",
+  },
+};
+
+function AvisosPorCanal<E extends string>({
+  titulo,
+  chave,
+  listar,
+  atualizar,
+  avisos,
+  rodape,
+}: {
+  titulo: string;
+  chave: string;
+  listar: () => Promise<{ evento: E; ativo: boolean }[]>;
+  atualizar: (evento: E, ativo: boolean) => Promise<unknown>;
+  avisos: Record<E, Aviso>;
+  rodape: string;
+}) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["config-email"], queryFn: listarConfigEmail });
+  const q = useQuery({ queryKey: [chave], queryFn: listar });
   const m = useMutation({
-    mutationFn: ({ evento, ativo }: { evento: EventoEmail; ativo: boolean }) =>
-      atualizarConfigEmail(evento, ativo),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["config-email"] }),
+    mutationFn: ({ evento, ativo }: { evento: E; ativo: boolean }) => atualizar(evento, ativo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [chave] }),
     onError: (e) => toast.error(errMsg(e)),
   });
   return (
-    <Panel title="Avisos por e-mail" className="mb-6">
+    <Panel title={titulo} className="mb-6">
       {q.isPending && <Skeleton className="mx-5 mb-5 h-16 rounded-lg" />}
       {q.isError && (
         <p className="px-5 pb-5 text-sm text-destructive">Não foi possível carregar os avisos.</p>
       )}
       {q.data && (
         <ul className="divide-y border-t">
-          {q.data.map((c: ConfigEmail) => {
-            const a = AVISOS[c.evento];
+          {q.data.map((c) => {
+            const a = avisos[c.evento];
             return (
               <li key={c.evento} className="flex items-start gap-4 px-5 py-4">
                 <div className="min-w-0 flex-1">
@@ -106,10 +144,34 @@ function AvisosPorEmail() {
           })}
         </ul>
       )}
-      <p className="border-t px-5 py-3 text-sm text-muted-foreground">
-        Vão para os responsáveis ativos da família e para os e-mails extras abaixo.
-      </p>
+      <p className="border-t px-5 py-3 text-sm text-muted-foreground">{rodape}</p>
     </Panel>
+  );
+}
+
+function AvisosPorEmail() {
+  return (
+    <AvisosPorCanal<EventoEmail>
+      titulo="Avisos por e-mail"
+      chave="config-email"
+      listar={listarConfigEmail}
+      atualizar={atualizarConfigEmail}
+      avisos={AVISOS_EMAIL}
+      rodape="Vão para os responsáveis ativos da família e para os e-mails extras abaixo."
+    />
+  );
+}
+
+function AvisosPorPush() {
+  return (
+    <AvisosPorCanal<EventoPush>
+      titulo="Avisos no celular (push)"
+      chave="config-push"
+      listar={listarConfigPush}
+      atualizar={atualizarConfigPush}
+      avisos={AVISOS_PUSH}
+      rodape="Chegam aos aparelhos em que o app MesadApp está instalado e com a sessão aberta."
+    />
   );
 }
 
@@ -163,6 +225,7 @@ function NotificacoesPage() {
       />
 
       <AvisosPorEmail />
+      <AvisosPorPush />
 
       {q.isError && (
         <ErrorAlert title="Não foi possível carregar os destinatários" error={q.error} />

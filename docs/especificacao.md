@@ -156,11 +156,21 @@ pode configurar, por família, quais eventos geram notificação em cada canal.
 
 | Evento | Destinatário |
 |---|---|
-| Tarefa pendente | Comum |
-| Aprovação necessária | Master(es) — e-mail implementado (um aviso por fila); push pendente |
-| Tarefa aprovada/rejeitada | Comum |
-| Mesada fechada (ciclo) | Master(es) e Comum — e-mail ao Master implementado; Comum depende do push |
-| Tarefa avulsa expirando | Comum e Master(es) |
+| Tarefa pendente | Comum — pendente (precisa de agendador) |
+| Aprovação necessária | Master(es) — e-mail e push implementados (um aviso por fila) |
+| Tarefa aprovada/rejeitada | Comum — push implementado |
+| Mesada fechada (ciclo) | Master(es) e Comum — e-mail ao Master e push a ambos implementados (texto do push sem valores) |
+| Tarefa avulsa expirando | Comum e Master(es) — pendente (precisa de agendador) |
+
+**Push (FCM)**: o app (Master ou Comum) registra o token do aparelho em
+`POST /api/dispositivos` depois do login e quando o FCM o renova, e chama
+`POST /api/dispositivos/remover` no logout. A identidade vem do JWT. O token é
+único no sistema: se outra pessoa entra no mesmo aparelho, ele passa para ela
+(mesmo entre famílias); cada usuário guarda no máximo 10 aparelhos. Token que o
+FCM declara inexistente é apagado na hora. O Master liga/desliga cada evento em
+`/api/notificacoes/push` (ligado por padrão). Falha de push nunca derruba a
+ação que o gerou. Ainda não há deep link nem contador de não lidas no app: o
+payload `data` traz `evento` (e `execucaoId` quando existe) para o app usar.
 
 ## Planos e Assinatura
 

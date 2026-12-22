@@ -85,7 +85,7 @@ public sealed class FecharCicloUseCase(
         filho.SaldoDevedorAcumulado = resultado.SaldoDevedorResultante;
 
         await unitOfWork.SaveChangesAsync(ct);
-        await notificador.MesadaFechadaAsync(filho.Nome, dataInicio, dataFim, resultado.ValorFinal, resultado.SaldoDevedorResultante, ct);
+        await notificador.MesadaFechadaAsync(usuarioComumId, filho.Nome, dataInicio, dataFim, resultado.ValorFinal, resultado.SaldoDevedorResultante, ct);
         return ciclo;
     }
 }

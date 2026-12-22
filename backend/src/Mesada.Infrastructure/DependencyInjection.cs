@@ -265,7 +265,18 @@ public static class DependencyInjection
         services.AddScoped<AtualizarConfigEmailUseCase>();
 
         services.Configure<FcmOptions>(configuration.GetSection(FcmOptions.SecaoConfiguracao));
-        services.AddSingleton<IPushNotificationSender, FcmPushNotificationSender>();
+        // Escolha lazy (na resolução), como o e-mail: sem service account o app funciona e o push vira aviso no log.
+        services.AddScoped<IPushNotificationSender>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<FcmOptions>>().Value.CaminhoServiceAccount)
+                ? ActivatorUtilities.CreateInstance<LogOnlyPushNotificationSender>(sp)
+                : ActivatorUtilities.CreateInstance<FcmPushNotificationSender>(sp));
+        services.AddScoped<IPushDispatcher, PushDispatcher>();
+        services.AddScoped<IDispositivosPushRepository, DispositivosPushRepository>();
+        services.AddScoped<IRegistroDispositivosPushRepository, AdminRegistroDispositivosPushRepository>();
+        services.AddScoped<RegistrarDispositivoPushUseCase>();
+        services.AddScoped<RemoverDispositivoPushUseCase>();
+        services.AddScoped<ListarConfigPushUseCase>();
+        services.AddScoped<AtualizarConfigPushUseCase>();
 
         services.Configure<S3Options>(configuration.GetSection(S3Options.SecaoConfiguracao));
         services.AddSingleton<IAmazonS3>(sp =>
