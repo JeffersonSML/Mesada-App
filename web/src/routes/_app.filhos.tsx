@@ -1,17 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Pencil, Plus, RefreshCw, Trash2, Users } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Trash2, Users } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ConfirmDialog, EmptyState, ErrorAlert, Field } from "@/components/app/common";
+import { ChildAvatar, Panel, StatusPill } from "@/components/app/kit";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   CICLOS,
   criarFilho,
@@ -30,21 +42,19 @@ export const Route = createFileRoute("/_app/filhos")({
   head: () => ({
     meta: [
       { title: "Gestão de Filhos — MesadApp" },
-      { name: "description", content: "Cadastre, edite e acompanhe o saldo devedor de cada filho." },
+      {
+        name: "description",
+        content: "Cadastre, edite e acompanhe o saldo devedor de cada filho.",
+      },
       { property: "og:title", content: "Gestão de Filhos — MesadApp" },
-      { property: "og:description", content: "Cadastre, edite e acompanhe o saldo devedor de cada filho." },
+      {
+        property: "og:description",
+        content: "Cadastre, edite e acompanhe o saldo devedor de cada filho.",
+      },
     ],
   }),
   component: FilhosPage,
 });
-
-const initials = (nome: string) =>
-  nome
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 
 function FilhosPage() {
   const qc = useQueryClient();
@@ -61,6 +71,7 @@ function FilhosPage() {
       toast.success("Filho removido.");
       setRemoving(null);
       qc.invalidateQueries({ queryKey: ["filhos"] });
+      qc.invalidateQueries({ queryKey: ["ciclo-atual"] });
     },
     onError: (e) => toast.error(errMsg(e)),
   });
@@ -88,9 +99,9 @@ function FilhosPage() {
       {isError && <ErrorAlert title="Não foi possível carregar os filhos" error={error} />}
 
       {isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 rounded-2xl" />
+            <Skeleton key={i} className="h-16 rounded-xl" />
           ))}
         </div>
       ) : data && data.length === 0 ? (
@@ -105,88 +116,98 @@ function FilhosPage() {
           }
         />
       ) : data ? (
-        <>
-          <div className="mb-5 flex flex-wrap gap-2 text-sm text-muted-foreground">
-            <span className="rounded-full border bg-card px-3 py-1">
-              <strong className="text-foreground">{data.length}</strong> {data.length === 1 ? "filho" : "filhos"}
-            </span>
+        <Panel
+          title={`${data.length} ${data.length === 1 ? "filho" : "filhos"}`}
+          aside={
             <span
               className={cn(
-                "rounded-full border px-3 py-1",
-                comDivida > 0 ? "border-destructive/30 bg-destructive-soft text-destructive" : "bg-card",
+                "text-sm",
+                comDivida > 0 ? "font-medium text-destructive" : "text-muted-foreground",
               )}
             >
-              <strong>{comDivida}</strong> com saldo devedor
+              {comDivida > 0 ? `${comDivida} com saldo devedor` : "Ninguém com saldo devedor"}
             </span>
+          }
+        >
+          <div
+            aria-hidden="true"
+            className={cn(
+              LINHA_GRID,
+              "hidden border-t py-2 text-xs font-medium text-muted-foreground md:grid",
+            )}
+          >
+            <span>Filho</span>
+            <span>Ciclo</span>
+            <span className="text-right">Mesada base</span>
+            <span className="text-right">Valor do ponto</span>
+            <span>Situação</span>
+            <span className="w-20" />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="divide-y border-t">
             {data.map((f) => {
               const devedor = f.saldoDevedorAcumulado > 0;
+              const nome = f.apelido || f.nome;
               return (
-                <article
-                  key={f.id}
-                  className={cn(
-                    "relative overflow-hidden rounded-2xl border bg-card p-5 shadow-soft transition-shadow hover:shadow-lift",
-                    devedor && "border-destructive/40",
-                  )}
-                >
-                  {devedor && <span className="absolute inset-x-0 top-0 h-1 bg-destructive" />}
-                  <div className="flex items-start gap-4">
-                    <Avatar className="size-12">
-                      <AvatarFallback
-                        className={cn(
-                          "font-display text-base font-extrabold",
-                          devedor ? "bg-destructive-soft text-destructive" : "bg-primary-soft text-primary",
-                        )}
-                      >
-                        {initials(f.nome)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-lg font-extrabold">{f.nome}</h3>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {f.apelido ? `“${f.apelido}”` : "Sem apelido"}
-                      </p>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => setEditing(f)}>
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" aria-label="Remover" onClick={() => setRemoving(f)}>
-                        <Trash2 className="size-4 text-destructive" />
-                      </Button>
+                <li key={f.id} className={cn(LINHA_GRID, "relative items-center py-3.5")}>
+                  <div className="col-span-2 flex min-w-0 items-center gap-3 pr-24 md:col-span-1 md:pr-0">
+                    <ChildAvatar name={nome} />
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{f.nome}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {f.apelido ? `Apelido: ${f.apelido}` : "Sem apelido"}
+                      </div>
                     </div>
                   </div>
-
-                  <div className="mt-5 flex items-end justify-between gap-3">
-                    <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Saldo devedor acumulado
-                      </div>
-                      <div
-                        className={cn(
-                          "mt-1 font-display text-2xl font-black tabular-nums",
-                          devedor ? "text-destructive" : "text-foreground",
-                        )}
-                      >
-                        {formatBRL(f.saldoDevedorAcumulado)}
-                      </div>
-                    </div>
-                    {devedor ? (
-                      <Badge className="gap-1 bg-destructive-soft text-destructive hover:bg-destructive-soft">
-                        <AlertTriangle className="size-3" /> Em dívida
-                      </Badge>
+                  <Dado rotulo="Ciclo" className="md:justify-start">
+                    {f.cicloFechamento}
+                  </Dado>
+                  <Dado rotulo="Mesada base" className="font-medium tabular-nums md:justify-end">
+                    {formatBRL(f.mesadaBase)}
+                  </Dado>
+                  <Dado rotulo="Valor do ponto" className="tabular-nums md:justify-end">
+                    {f.valorPonto != null ? (
+                      formatBRL(f.valorPonto)
                     ) : (
-                      <Badge className="gap-1 bg-success-soft text-success hover:bg-success-soft">
-                        <CheckCircle2 className="size-3" /> Em dia
-                      </Badge>
+                      <span className="text-muted-foreground">—</span>
                     )}
+                  </Dado>
+                  <Dado rotulo="Situação" className="md:justify-start">
+                    {devedor ? (
+                      <span className="flex flex-col">
+                        <StatusPill tone="danger" className="w-fit">
+                          Em dívida
+                        </StatusPill>
+                        <span className="mt-0.5 text-xs font-medium tabular-nums text-destructive">
+                          {formatBRL(f.saldoDevedorAcumulado)}
+                        </span>
+                      </span>
+                    ) : (
+                      <StatusPill tone="ok">Em dia</StatusPill>
+                    )}
+                  </Dado>
+                  <div className="absolute right-2 top-1.5 flex justify-end gap-1 md:static md:w-20">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Editar ${f.nome}`}
+                      onClick={() => setEditing(f)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Remover ${f.nome}`}
+                      onClick={() => setRemoving(f)}
+                    >
+                      <Trash2 className="size-4 text-destructive" />
+                    </Button>
                   </div>
-                </article>
+                </li>
               );
             })}
-          </div>
-        </>
+          </ul>
+        </Panel>
       ) : null}
 
       {editing && (
@@ -205,6 +226,27 @@ function FilhosPage() {
   );
 }
 
+/** Colunas da lista: no celular, nome + ação em cima e os dados em pares embaixo. */
+const LINHA_GRID =
+  "grid grid-cols-2 gap-x-4 gap-y-3 px-5 md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_1fr_auto]";
+
+function Dado({
+  rotulo,
+  children,
+  className,
+}: {
+  rotulo: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col gap-0.5 text-sm md:flex-row md:items-center", className)}>
+      <span className="text-xs text-muted-foreground md:hidden">{rotulo}</span>
+      <span>{children}</span>
+    </div>
+  );
+}
+
 function FilhoDialog({ filho, onClose }: { filho: Filho | null; onClose: () => void }) {
   const qc = useQueryClient();
   const [nome, setNome] = useState(filho?.nome ?? "");
@@ -219,9 +261,17 @@ function FilhoDialog({ filho, onClose }: { filho: Filho | null; onClose: () => v
       const mesadaBase = parseNum(mesada);
       const valorPonto = parseNum(ponto);
       if (!nome.trim()) throw new Error("Informe o nome.");
-      if (mesadaBase === null || mesadaBase < 0) throw new Error("Mesada base deve ser um valor ≥ 0.");
-      if (valorPonto !== null && valorPonto <= 0) throw new Error("Valor do ponto deve ser maior que zero.");
-      const body = { nome: nome.trim(), apelido: apelido.trim() || null, cicloFechamento: ciclo, mesadaBase, valorPonto };
+      if (mesadaBase === null || mesadaBase < 0)
+        throw new Error("Mesada base deve ser um valor ≥ 0.");
+      if (valorPonto !== null && valorPonto <= 0)
+        throw new Error("Valor do ponto deve ser maior que zero.");
+      const body = {
+        nome: nome.trim(),
+        apelido: apelido.trim() || null,
+        cicloFechamento: ciclo,
+        mesadaBase,
+        valorPonto,
+      };
       return filho ? editarFilho(filho.id, body) : criarFilho(body);
     },
     onSuccess: () => {
@@ -237,9 +287,7 @@ function FilhoDialog({ filho, onClose }: { filho: Filho | null; onClose: () => v
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{filho ? "Editar filho" : "Novo filho"}</DialogTitle>
-          <DialogDescription>
-            Dados usados para calcular a mesada.
-          </DialogDescription>
+          <DialogDescription>Dados usados para calcular a mesada.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
@@ -258,23 +306,43 @@ function FilhoDialog({ filho, onClose }: { filho: Filho | null; onClose: () => v
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Ciclo de fechamento">
               <Select value={ciclo} onValueChange={(v) => setCiclo(v as Ciclo)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {CICLOS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  {CICLOS.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>
             <Field label="Mesada base (R$)" htmlFor="f-mesada">
-              <Input id="f-mesada" inputMode="decimal" value={mesada} onChange={(e) => setMesada(e.target.value)} />
+              <Input
+                id="f-mesada"
+                inputMode="decimal"
+                value={mesada}
+                onChange={(e) => setMesada(e.target.value)}
+              />
             </Field>
             <Field label="Valor do ponto (R$)" htmlFor="f-ponto" hint="Só para tarefas em pontos.">
-              <Input id="f-ponto" inputMode="decimal" value={ponto} onChange={(e) => setPonto(e.target.value)} />
+              <Input
+                id="f-ponto"
+                inputMode="decimal"
+                value={ponto}
+                onChange={(e) => setPonto(e.target.value)}
+              />
             </Field>
           </div>
           {err && <p className="text-sm font-medium text-destructive">{err}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? "Salvando…" : "Salvar"}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? "Salvando…" : "Salvar"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
