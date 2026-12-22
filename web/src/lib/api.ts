@@ -205,6 +205,34 @@ export interface ExecucaoPendente {
   nomeFilho: string | null;
 }
 export const listarPendentes = () => get<ExecucaoPendente[]>("/api/execucoes/pendentes");
+export interface ExecucaoHistorico {
+  id: string;
+  tarefaUsuarioId: string;
+  usuarioComumId: string;
+  tarefaId: string;
+  categoriaId: string;
+  dataExecucao: string;
+  status: "Pendente" | "Feito" | "Parcial" | "NaoFeito";
+  percentualConclusao: number | null;
+  statusAprovacao: "Pendente" | "Aprovado" | "Rejeitado" | "NaoAplicavel";
+  valorCalculado: number | null;
+  pontosCalculado: number | null;
+  nomeTarefa: string | null;
+  nomeCategoria: string | null;
+  nomeFilho: string | null;
+}
+/** Histórico/feed de atividade (mais recentes primeiro). `de`/`ate` em AAAA-MM-DD. */
+export const historicoExecucoes = (
+  p: { usuarioComumId?: string; de?: string; ate?: string; limite?: number } = {},
+) => {
+  const q = new URLSearchParams();
+  if (p.usuarioComumId) q.set("usuarioComumId", p.usuarioComumId);
+  if (p.de) q.set("de", p.de);
+  if (p.ate) q.set("ate", p.ate);
+  if (p.limite) q.set("limite", String(p.limite));
+  const qs = q.toString();
+  return get<ExecucaoHistorico[]>(`/api/execucoes/historico${qs ? `?${qs}` : ""}`);
+};
 export const aprovarExecucao = (id: string) => post<unknown>(`/api/execucoes/${id}/aprovar`);
 export const rejeitarExecucao = (id: string) => post<unknown>(`/api/execucoes/${id}/rejeitar`);
 
@@ -314,6 +342,13 @@ export const aderirTarefa = (
   id: string,
   d: { usuarioComumId: string; valorOverride: number | null; pontosOverride: number | null },
 ) => post<unknown>(`/api/tarefas/${id}/aderencias`, d);
+export interface Aderencia {
+  tarefaId: string;
+  usuarioComumId: string;
+  valorOverride: number | null;
+  pontosOverride: number | null;
+}
+export const listarAderencias = (id: string) => get<Aderencia[]>(`/api/tarefas/${id}/aderencias`);
 export const desaderirTarefa = (id: string, uid: string) =>
   del(`/api/tarefas/${id}/aderencias/${uid}`);
 export const sugerirValor = (uid: string, modo: ModoCalculo) =>

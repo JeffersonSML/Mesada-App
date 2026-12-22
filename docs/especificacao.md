@@ -271,7 +271,8 @@ o que aquele administrador pode fazer:
   existente. **Ainda não é aplicado**: nenhum endpoint hoje lê essas chaves
   para decidir o que um administrador pode fazer — a única distinção real
   de acesso é Owner vs. não-Owner. O mapa de permissões existe pronto para
-  quando houver mais telas administrativas a gatear granularmente.
+  quando houver mais telas administrativas a gatear granularmente (previsto
+  para a Fase 4, junto das telas Famílias/Assinaturas/Suporte/Métricas).
 
 Esse plano de autenticação/autorização é totalmente separado do login do
 Master/Comum (entidade própria `Administrador`, sem `familia_id`, claims de

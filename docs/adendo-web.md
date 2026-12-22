@@ -142,13 +142,12 @@ do código:
   (não só visualmente): overflow caiu de ~65-90px para 0px em todos os
   elementos.
 
-### Pendência conhecida
+### Pendência conhecida (resolvida)
 
-A tela de Aprovações Pendentes ainda mostra um identificador técnico
-(`tarefaUsuarioId`) em vez do nome do filho/tarefa — a API já foi corrigida
-para enviar `nomeTarefa`/`nomeFilho` em `GET /api/execucoes/pendentes`,
-falta só enviar a mensagem de ajuste ao agente do Lovable (bloqueado no
-momento por falta de créditos no workspace).
+A tela de Aprovações Pendentes mostrava o `tarefaUsuarioId` técnico em vez do
+nome do filho/tarefa. A API passou a enviar `nomeTarefa`/`nomeFilho` em
+`GET /api/execucoes/pendentes` e o web já os usa (linha de aprovação do
+Dashboard e da tela Aprovações).
 
 ## Prints de todas as telas
 

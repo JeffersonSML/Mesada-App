@@ -167,11 +167,13 @@ public static class DependencyInjection
         services.AddScoped<RemoverTarefaUseCase>();
         services.AddScoped<AdicionarAderenciaUseCase>();
         services.AddScoped<RemoverAderenciaUseCase>();
+        services.AddScoped<ListarAderenciasDaTarefaUseCase>();
         services.AddScoped<SugerirValorTarefaUseCase>();
         services.AddScoped<MarcarExecucaoUseCase>();
         services.AddScoped<AprovarExecucaoUseCase>();
         services.AddScoped<RejeitarExecucaoUseCase>();
         services.AddScoped<ListarExecucoesPendentesUseCase>();
+        services.AddScoped<ListarHistoricoExecucoesUseCase>();
         services.AddScoped<ListarMinhasTarefasUseCase>();
         services.AddScoped<FecharCicloUseCase>();
         services.AddScoped<ListarHistoricoCiclosUseCase>();

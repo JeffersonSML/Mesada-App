@@ -143,14 +143,25 @@ contra a API real, não só pelos testes de integração):
 - **Categorias**: `GET/POST/PUT/DELETE /api/categorias` — modelo híbrido
   (defaults do sistema + customizadas da família); remoção é lógica.
 - **Tarefas**: `GET/POST/PUT/DELETE /api/tarefas`,
-  `POST/DELETE /api/tarefas/{id}/aderencias`,
+  `GET/POST /api/tarefas/{id}/aderencias` (o GET lista só os filhos hoje
+  vinculados, com o override de valor/pontos) e
+  `DELETE /api/tarefas/{id}/aderencias/{usuarioComumId}`,
   `GET /api/tarefas/sugestao?usuarioComumId=&modoCalculo=`.
 - **Execuções**: `POST /api/execucoes` (Comum marca conclusão),
   `POST /api/execucoes/{id}/aprovar`, `POST /api/execucoes/{id}/rejeitar`
   (Master), `GET /api/execucoes/pendentes` (Master) — resposta inclui
   `nomeTarefa`/`nomeFilho` já resolvidos (evita o Master ver só o
-  `tarefaUsuarioId` cru na tela de aprovação), `GET /api/tarefas/minhas`
-  (Comum).
+  `tarefaUsuarioId` cru na tela de aprovação),
+  `GET /api/execucoes/historico?usuarioComumId=&de=&ate=&limite=` (Master)
+  — execuções em qualquer situação (pendente, aprovada, rejeitada,
+  registrada sem aprovação), da mais recente para a mais antiga, com
+  tarefa, categoria e filho já resolvidos. Alimenta o feed de atividade e
+  os gráficos. `de`/`ate` (AAAA-MM-DD) incluem o último dia; `limite` vai de
+  1 a 200 (padrão 50); período invertido dá 400 e filho de outra família
+  dá 404. `GET /api/tarefas/minhas` (Comum).
+- **Saúde**: `GET /health` (processo no ar) e `GET /health/ready` (também
+  confirma o banco; 503 se indisponível). Anônimos e sem detalhes de erro
+  na resposta — próprios para o health check da Railway.
 - **Ciclos**: `POST /api/ciclos/fechar`, `GET /api/ciclos/historico`,
   `GET /api/ciclos/atual` (prévia sem persistir, desde o fim do último
   ciclo fechado).

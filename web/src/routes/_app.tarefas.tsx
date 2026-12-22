@@ -38,6 +38,7 @@ import {
   aderirTarefa,
   criarTarefa,
   desaderirTarefa,
+  listarAderencias,
   editarTarefa,
   errMsg,
   formatBRL,
@@ -617,8 +618,14 @@ function TarefaSheet({ tarefa, onClose }: { tarefa: Tarefa | null; onClose: () =
 }
 
 function AderenciasDialog({ tarefa, onClose }: { tarefa: Tarefa; onClose: () => void }) {
+  const qc = useQueryClient();
   const filhos = useQuery({ queryKey: ["filhos"], queryFn: listarFilhos });
+  const vinculos = useQuery({
+    queryKey: ["aderencias", tarefa.id],
+    queryFn: () => listarAderencias(tarefa.id),
+  });
   const [override, setOverride] = useState<Record<string, string>>({});
+  const porFilho = new Map((vinculos.data ?? []).map((a) => [a.usuarioComumId, a]));
   const m = useMutation({
     mutationFn: ({ uid, on }: { uid: string; on: boolean }) => {
       if (!on) return desaderirTarefa(tarefa.id, uid);
@@ -629,12 +636,17 @@ function AderenciasDialog({ tarefa, onClose }: { tarefa: Tarefa; onClose: () => 
         pontosOverride: tarefa.modoCalculo === "Pontos" ? v : null,
       });
     },
-    onSuccess: (_, v) => toast.success(v.on ? "Filho vinculado à tarefa." : "Filho desvinculado."),
+    onSuccess: (_, v) => {
+      toast.success(v.on ? "Filho vinculado à tarefa." : "Filho desvinculado.");
+      qc.invalidateQueries({ queryKey: ["aderencias", tarefa.id] });
+    },
     onError: (e: unknown, v) => {
       const s = (e as { status?: number }).status;
       toast.error(v.on && s === 400 ? "Este filho já está vinculado a esta tarefa." : errMsg(e));
+      qc.invalidateQueries({ queryKey: ["aderencias", tarefa.id] });
     },
   });
+  const unidade = tarefa.modoCalculo === "Pontos" ? "pts" : "R$";
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
@@ -643,33 +655,67 @@ function AderenciasDialog({ tarefa, onClose }: { tarefa: Tarefa; onClose: () => 
           <DialogDescription>
             Vincule ou desvincule filhos. Opcionalmente defina um{" "}
             {tarefa.modoCalculo === "Pontos" ? "número de pontos" : "valor"} diferente para cada um.
+            Para mudar o valor de quem já está vinculado, desvincule e vincule de novo.
           </DialogDescription>
         </DialogHeader>
+        {vinculos.isError && (
+          <ErrorAlert title="Não foi possível ver quem já está vinculado" error={vinculos.error} />
+        )}
         <div className="grid gap-2">
           {filhos.data?.map((x) => {
             const busy = m.isPending && m.variables?.uid === x.id;
+            const v = porFilho.get(x.id);
+            const ov = v
+              ? tarefa.modoCalculo === "Pontos"
+                ? v.pontosOverride
+                : v.valorOverride
+              : null;
             return (
-              <div key={x.id} className="flex items-center gap-2 rounded-lg border px-3 py-2">
-                <span className="flex-1 truncate font-semibold">{x.nome}</span>
-                <Input
-                  className="w-24"
-                  placeholder={tarefa.modoCalculo === "Pontos" ? "pts" : "R$"}
-                  inputMode="decimal"
-                  value={override[x.id] ?? ""}
-                  onChange={(e) => setOverride((s) => ({ ...s, [x.id]: e.target.value }))}
-                />
-                <Button size="sm" disabled={busy} onClick={() => m.mutate({ uid: x.id, on: true })}>
-                  <Link2 className="size-4" /> Vincular
-                </Button>
-                <Button
-                  aria-label={`Desvincular ${x.nome}`}
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => m.mutate({ uid: x.id, on: false })}
-                >
-                  <Unlink className="size-4" />
-                </Button>
+              <div
+                key={x.id}
+                className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2"
+              >
+                <span className="min-w-0 flex-1 basis-32 truncate font-semibold">{x.nome}</span>
+                {v ? (
+                  <>
+                    <StatusPill tone="ok">Vinculado</StatusPill>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {ov != null
+                        ? unidade === "R$"
+                          ? formatBRL(ov)
+                          : `${ov} pts`
+                        : "valor da tarefa"}
+                    </span>
+                    <Button
+                      aria-label={`Desvincular ${x.nome}`}
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => m.mutate({ uid: x.id, on: false })}
+                    >
+                      <Unlink className="size-4" /> Desvincular
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Input
+                      className="w-24"
+                      aria-label={`${tarefa.modoCalculo === "Pontos" ? "Pontos" : "Valor"} de ${x.nome}`}
+                      placeholder={unidade}
+                      inputMode="decimal"
+                      value={override[x.id] ?? ""}
+                      onChange={(e) => setOverride((s) => ({ ...s, [x.id]: e.target.value }))}
+                    />
+                    <Button
+                      aria-label={`Vincular ${x.nome}`}
+                      size="sm"
+                      disabled={busy || vinculos.isPending}
+                      onClick={() => m.mutate({ uid: x.id, on: true })}
+                    >
+                      <Link2 className="size-4" /> Vincular
+                    </Button>
+                  </>
+                )}
               </div>
             );
           })}

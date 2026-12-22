@@ -21,6 +21,12 @@ public sealed class AderenciasRepository(AppDbContext db) : IAderenciasRepositor
             .OrderBy(a => a.Tarefa!.Nome)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<TarefaUsuario>> ListarAtivasPorTarefaAsync(Guid tarefaId, CancellationToken ct = default) =>
+        await db.TarefasUsuarios
+            .Where(a => a.TarefaId == tarefaId && a.Ativo)
+            .OrderBy(a => a.UsuarioComum!.Nome)
+            .ToListAsync(ct);
+
     public Task<int> ContarAtivasPorUsuarioComumAsync(Guid usuarioComumId, CancellationToken ct = default) =>
         db.TarefasUsuarios.CountAsync(a => a.UsuarioComumId == usuarioComumId && a.Ativo, ct);
 

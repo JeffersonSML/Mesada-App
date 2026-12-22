@@ -16,7 +16,8 @@ public sealed class ExecucoesController(
     MarcarExecucaoUseCase marcar,
     AprovarExecucaoUseCase aprovar,
     RejeitarExecucaoUseCase rejeitar,
-    ListarExecucoesPendentesUseCase listarPendentes) : ControllerBase
+    ListarExecucoesPendentesUseCase listarPendentes,
+    ListarHistoricoExecucoesUseCase listarHistorico) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = MesadaPapeis.Comum)]
@@ -91,6 +92,34 @@ public sealed class ExecucoesController(
     {
         var execucoes = await listarPendentes.ExecutarAsync(ct);
         return Ok(execucoes.Select(ParaResposta));
+    }
+
+    /// <summary>Histórico/feed de atividade: execuções em qualquer situação, da mais recente para a mais antiga.</summary>
+    [HttpGet("historico")]
+    [Authorize(Roles = MesadaPapeis.Master)]
+    [ProducesResponseType<IReadOnlyList<ExecucaoHistoricoResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Historico(
+        [FromQuery] Guid? usuarioComumId, [FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, [FromQuery] int? limite, CancellationToken ct)
+    {
+        try
+        {
+            var execucoes = await listarHistorico.ExecutarAsync(usuarioComumId, de, ate, limite, ct);
+            return Ok(execucoes.Select(e => new ExecucaoHistoricoResponse(
+                e.Id, e.TarefaUsuarioId, e.TarefaUsuario!.UsuarioComumId, e.TarefaUsuario.TarefaId,
+                e.TarefaUsuario.Tarefa!.CategoriaId, e.DataExecucao, e.Status, e.PercentualConclusao, e.StatusAprovacao,
+                e.ValorCalculado, e.PontosCalculado, e.TarefaUsuario.Tarefa.Nome, e.TarefaUsuario.Tarefa.Categoria?.Nome,
+                e.TarefaUsuario.UsuarioComum?.Nome)));
+        }
+        catch (ValidacaoException ex)
+        {
+            return BadRequest(new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status400BadRequest });
+        }
+        catch (RecursoNaoEncontradoException ex)
+        {
+            return NotFound(new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status404NotFound });
+        }
     }
 
     private static ExecucaoResponse ParaResposta(Execucao e) => new(

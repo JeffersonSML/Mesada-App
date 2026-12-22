@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ArrowRight, Check, CircleCheck } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ErrorAlert } from "@/components/app/common";
-import { ChildAvatar, Panel } from "@/components/app/kit";
+import { ChildAvatar, Panel, StatusPill } from "@/components/app/kit";
 import { LinhaAprovacao } from "@/components/app/LinhaAprovacao";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,8 @@ import {
   errMsg,
   formatBRL,
   formatDate,
+  historicoExecucoes,
+  type ExecucaoHistorico,
   listarFilhos,
   listarPendentes,
   rejeitarExecucao,
@@ -49,6 +51,10 @@ function DashboardPage() {
   const qc = useQueryClient();
   const filhos = useQuery({ queryKey: ["filhos"], queryFn: listarFilhos });
   const pendentes = useQuery({ queryKey: ["pendentes"], queryFn: listarPendentes });
+  const atividade = useQuery({
+    queryKey: ["historico", "recentes"],
+    queryFn: () => historicoExecucoes({ limite: 8 }),
+  });
   const ciclos = useQueries({
     queries: (filhos.data ?? []).map((f) => ({
       queryKey: ["ciclo-atual", f.id],
@@ -63,6 +69,7 @@ function DashboardPage() {
     onSuccess: (_, v) => {
       toast.success(v.ok ? "Execução aprovada." : "Execução rejeitada.");
       qc.invalidateQueries({ queryKey: ["pendentes"] });
+      qc.invalidateQueries({ queryKey: ["historico"] });
       qc.invalidateQueries({ queryKey: ["ciclo-atual"] });
     },
     onError: (e) => toast.error(errMsg(e)),
@@ -89,7 +96,7 @@ function DashboardPage() {
         <ErrorAlert title="Não foi possível carregar os filhos" error={filhos.error} />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Aprovacoes
           pendentes={pendentes.data}
           pending={pendentes.isPending}
@@ -149,6 +156,12 @@ function DashboardPage() {
               )}
             </div>
           </Panel>
+
+          <AtividadeRecente
+            itens={atividade.data}
+            pending={atividade.isPending}
+            error={atividade.isError ? atividade.error : null}
+          />
         </div>
       </div>
 
@@ -159,6 +172,67 @@ function DashboardPage() {
         cicloPendente={(i) => ciclos[i]?.isPending ?? true}
       />
     </>
+  );
+}
+
+const SITUACAO: Record<
+  ExecucaoHistorico["statusAprovacao"],
+  { texto: string; tom: "neutral" | "info" | "ok" | "warn" | "danger" }
+> = {
+  Pendente: { texto: "Aguardando aprovação", tom: "warn" },
+  Aprovado: { texto: "Aprovada", tom: "ok" },
+  Rejeitado: { texto: "Rejeitada", tom: "danger" },
+  NaoAplicavel: { texto: "Registrada", tom: "neutral" },
+};
+
+function AtividadeRecente({
+  itens,
+  pending,
+  error,
+}: {
+  itens: ExecucaoHistorico[] | undefined;
+  pending: boolean;
+  error: unknown;
+}) {
+  return (
+    <Panel title="Atividade recente">
+      {error ? (
+        <p className="px-5 pb-5 text-sm text-destructive">{errMsg(error)}</p>
+      ) : pending ? (
+        <div className="grid gap-2 px-5 pb-5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-9" />
+          ))}
+        </div>
+      ) : !itens || itens.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-muted-foreground">
+          Quando seus filhos registrarem tarefas, elas aparecem aqui.
+        </p>
+      ) : (
+        <ul className="divide-y border-t">
+          {itens.map((e) => {
+            const sit = SITUACAO[e.statusAprovacao];
+            return (
+              <li key={e.id} className="flex items-start gap-3 px-5 py-3 text-sm">
+                <ChildAvatar name={e.nomeFilho ?? "?"} className="mt-0.5 size-7 text-xs" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{e.nomeTarefa ?? "Tarefa removida"}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+                    <span>
+                      {e.nomeFilho ?? "Filho removido"} · {formatDate(e.dataExecucao)}
+                    </span>
+                    <StatusPill tone={sit.tom}>{sit.texto}</StatusPill>
+                  </div>
+                </div>
+                {e.valorCalculado != null && (
+                  <span className="font-medium tabular-nums">{formatBRL(e.valorCalculado)}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

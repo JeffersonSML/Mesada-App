@@ -144,6 +144,29 @@ public sealed class ListarExecucoesPendentesUseCase(IExecucoesRepository execuco
         execucoes.ListarPendentesAprovacaoAsync(ct);
 }
 
+/// <summary>
+/// Histórico de execuções do tenant (todas as situações), com filtros opcionais
+/// por filho e período. `limite` é sempre limitado a [1, LimiteMaximo] para
+/// que um cliente não consiga pedir a tabela inteira de uma vez.
+/// </summary>
+public sealed class ListarHistoricoExecucoesUseCase(IExecucoesRepository execucoes, IFilhosRepository filhos)
+{
+    public const int LimitePadrao = 50;
+    public const int LimiteMaximo = 200;
+
+    public async Task<IReadOnlyList<Execucao>> ExecutarAsync(
+        Guid? usuarioComumId, DateOnly? de, DateOnly? ate, int? limite, CancellationToken ct = default)
+    {
+        if (de is not null && ate is not null && ate < de)
+            throw new ValidacaoException("A data final deve ser igual ou posterior à inicial.");
+        if (usuarioComumId is { } uid && await filhos.ObterPorIdAsync(uid, ct) is null)
+            throw new RecursoNaoEncontradoException("Filho não encontrado.");
+
+        var tamanho = Math.Clamp(limite ?? LimitePadrao, 1, LimiteMaximo);
+        return await execucoes.ListarHistoricoAsync(usuarioComumId, de, ate, tamanho, ct);
+    }
+}
+
 /// <summary>Tarefas às quais o filho autenticado está aderente — usado pelo app mobile do Comum.</summary>
 public sealed class ListarMinhasTarefasUseCase(
     IAderenciasRepository aderencias,

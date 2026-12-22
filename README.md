@@ -54,7 +54,7 @@ ritmo de evolução enquanto o produto é construído por um único time.
 4. Criar o projeto Web ✅ (inicialmente via Lovable; migrada para este repositório — ver [ADR 0008](docs/adr/0008-web-mantida-no-repositorio.md))
 5. Criar os projetos mobile nativos (Android e iOS) ✅ (não compilados neste ambiente — ver [ADR 0005](docs/adr/0005-mobile-restricoes-de-ambiente.md))
 6. Configurar os serviços de infraestrutura (push, e-mail, storage, pagamento) ✅ (implementados, sem credenciais reais neste ambiente — ver [ADR 0006](docs/adr/0006-infra-servicos-externos.md))
-7. Completar a superfície HTTP do backend (CRUD completo de todas as entidades) e o Módulo Administrador com grupos de acesso ✅ (ver `backend/README.md`; demais telas do Administrador — Famílias/Assinaturas/Suporte/Métricas — ainda pendentes)
+7. Completar a superfície HTTP do backend (CRUD completo de todas as entidades) e o Módulo Administrador com grupos de acesso ✅ (ver `backend/README.md`; demais telas do Administrador — Famílias/Assinaturas/Suporte/Métricas — ainda pendentes; Fase 3 do plano entregou `/health`, `/health/ready`, `GET /api/tarefas/{id}/aderencias` e `GET /api/execucoes/historico`, e deixou a aplicação das permissões de grupo para a Fase 4, junto das primeiras telas administrativas que precisam ser gateadas)
 8. Validar com dados da família do idealizador antes de abrir para outras famílias
 
 ## Convenções

@@ -16,6 +16,23 @@ public sealed record ExecucaoResponse(
     string? NomeTarefa,
     string? NomeFilho);
 
+/// <summary>Uma linha do histórico/feed de atividade: execução em qualquer situação, com os nomes já resolvidos.</summary>
+public sealed record ExecucaoHistoricoResponse(
+    Guid Id,
+    Guid TarefaUsuarioId,
+    Guid UsuarioComumId,
+    Guid TarefaId,
+    Guid CategoriaId,
+    DateTimeOffset DataExecucao,
+    StatusExecucao Status,
+    decimal PercentualConclusao,
+    StatusAprovacao StatusAprovacao,
+    decimal? ValorCalculado,
+    decimal? PontosCalculado,
+    string? NomeTarefa,
+    string? NomeCategoria,
+    string? NomeFilho);
+
 public sealed record MinhaTarefaResponse(
     Guid TarefaUsuarioId,
     Guid TarefaId,
