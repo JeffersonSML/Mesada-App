@@ -4,6 +4,7 @@ using Mesada.Api.Tenancy;
 using Mesada.Application.Abstractions;
 using Mesada.Application.Auth;
 using Mesada.Infrastructure;
+using Mesada.Infrastructure.Persistence;
 using Mesada.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -45,6 +46,21 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Chave)),
             RoleClaimType = MesadaClaimTypes.Papel,
+        };
+
+        // Família suspensa pelo Administrador perde o acesso na hora (cache de 30 s), inclusive com token ainda válido.
+        bearerOptions.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var papel = contexto.Principal?.FindFirst(MesadaClaimTypes.Papel)?.Value;
+                if (papel is not (MesadaPapeis.Master or MesadaPapeis.Comum)) return;
+
+                var familia = contexto.Principal?.FindFirst(MesadaClaimTypes.FamiliaId)?.Value;
+                var checker = contexto.HttpContext.RequestServices.GetRequiredService<IFamiliaAtivaChecker>();
+                if (!Guid.TryParse(familia, out var familiaId) || !await checker.EstaAtivaAsync(familiaId, contexto.HttpContext.RequestAborted))
+                    contexto.Fail("Família com acesso suspenso ou inexistente.");
+            },
         };
     });
 
@@ -101,6 +117,24 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Health checks para o orquestrador (Railway/Docker). /health só diz que o
+// processo está de pé; /health/ready também confirma o banco. Anônimos e sem
+// detalhes de erro na resposta, para não expor infraestrutura.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapGet("/health/ready", async (AppDbContext db, CancellationToken ct) =>
+{
+    try
+    {
+        return await db.Database.CanConnectAsync(ct)
+            ? Results.Ok(new { status = "ok", banco = "ok" })
+            : Results.Json(new { status = "indisponivel", banco = "indisponivel" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (Exception)
+    {
+        return Results.Json(new { status = "indisponivel", banco = "indisponivel" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
 
 app.Run();
 

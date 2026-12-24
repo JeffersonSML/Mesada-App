@@ -59,6 +59,17 @@ public sealed class AdicionarAderenciaUseCase(
     }
 }
 
+/// <summary>Filhos hoje vinculados a uma tarefa (aderências ativas), com os overrides de valor/pontos.</summary>
+public sealed class ListarAderenciasDaTarefaUseCase(IAderenciasRepository aderencias, ITarefasRepository tarefas)
+{
+    public async Task<IReadOnlyList<TarefaUsuario>> ExecutarAsync(Guid tarefaId, CancellationToken ct = default)
+    {
+        if (await tarefas.ObterPorIdAsync(tarefaId, ct) is null)
+            throw new RecursoNaoEncontradoException("Tarefa não encontrada.");
+        return await aderencias.ListarAtivasPorTarefaAsync(tarefaId, ct);
+    }
+}
+
 public sealed class RemoverAderenciaUseCase(
     IAderenciasRepository aderencias,
     ITenantUnitOfWork unitOfWork)

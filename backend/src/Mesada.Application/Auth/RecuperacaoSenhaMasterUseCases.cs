@@ -17,7 +17,7 @@ namespace Mesada.Application.Auth;
 public sealed class EsqueciSenhaMasterUseCase(
     IUsuarioMasterRepository masters,
     IRedefinicaoSenhaRepository redefinicoes,
-    IEmailSender emailSender,
+    IEmailDispatcher emailSender,
     IClock clock,
     IUnitOfWork unitOfWork,
     IAppUrlProvider appUrls)
@@ -43,13 +43,14 @@ public sealed class EsqueciSenhaMasterUseCase(
         await unitOfWork.SaveChangesAsync(ct);
 
         var link = $"{appUrls.UrlBaseWeb.TrimEnd('/')}/redefinir-senha?token={Uri.EscapeDataString(token)}";
-        var corpoHtml = $"""
-            <p>Olá, {System.Net.WebUtility.HtmlEncode(master.Nome)}.</p>
-            <p>Recebemos um pedido para redefinir a senha da sua conta no Mesada App.</p>
-            <p><a href="{link}">Clique aqui para escolher uma nova senha</a>. Este link expira em 30 minutos.</p>
-            <p>Se você não pediu isso, pode ignorar este e-mail com segurança.</p>
-            """;
-        await emailSender.EnviarAsync(master.Email, "Redefinição de senha — Mesada App", corpoHtml, ct);
+        var corpoHtml = Notificacoes.EmailTemplates.Layout(
+            "Redefinição de senha",
+            $"<p>Olá, {System.Net.WebUtility.HtmlEncode(master.Nome)}.</p>" +
+            "<p>Recebemos um pedido para redefinir a senha da sua conta. O link vale por 30 minutos.</p>" +
+            "<p>Se você não pediu isso, pode ignorar este e-mail com segurança.</p>",
+            ("Escolher nova senha", link));
+        // Falha do provedor não muda a resposta: o endpoint nunca revela se a conta existe.
+        await emailSender.TentarEnviarAsync(master.Email, "Redefinição de senha — MesadApp", corpoHtml, ct);
     }
 
     internal static string HashToken(string token) =>

@@ -7,7 +7,18 @@ public interface IExecucoesRepository
 {
     Task<Execucao?> ObterPorIdAsync(Guid id, CancellationToken ct = default);
 
+    Task<Execucao?> ObterPorChaveIdempotenciaAsync(Guid chave, CancellationToken ct = default);
+
     Task<IReadOnlyList<Execucao>> ListarPendentesAprovacaoAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Histórico de execuções em qualquer estado (Pendente, Aprovado, Rejeitado,
+    /// NaoAplicavel), da mais recente para a mais antiga. Traz Tarefa (com
+    /// Categoria) e filho já carregados. Alimenta o feed de atividade e os
+    /// gráficos de tarefas.
+    /// </summary>
+    Task<IReadOnlyList<Execucao>> ListarHistoricoAsync(
+        Guid? usuarioComumId, DateOnly? de, DateOnly? ate, int limite, CancellationToken ct = default);
 
     /// <summary>
     /// Execuções ainda não consolidadas em nenhum ciclo (ciclo_mesada_id

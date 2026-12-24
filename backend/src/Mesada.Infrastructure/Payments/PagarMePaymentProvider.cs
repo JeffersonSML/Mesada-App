@@ -31,7 +31,7 @@ public sealed class PagarMePaymentProvider(IPagarMeApiClient client) : IPaymentP
         return GarantirSucesso(resposta).Id;
     }
 
-    public async Task<string> CriarAssinaturaAsync(
+    public async Task<AssinaturaNoProvider> CriarAssinaturaAsync(
         string providerCustomerId,
         string planoCodigo,
         int precoMensalCentavos,
@@ -61,7 +61,11 @@ public sealed class PagarMePaymentProvider(IPagarMeApiClient client) : IPaymentP
         };
 
         var resposta = await Task.Run(() => client.Subscription.CreateSubscription(request), ct);
-        return GarantirSucesso(resposta).Id;
+        var criada = GarantirSucesso(resposta);
+        return new AssinaturaNoProvider(
+            criada.Id,
+            criada.Status ?? "",
+            criada.NextBillingAt is { } proxima ? new DateTimeOffset(DateTime.SpecifyKind(proxima, DateTimeKind.Utc)) : null);
     }
 
     public async Task CancelarAssinaturaAsync(string providerSubscriptionId, CancellationToken ct = default)
@@ -79,4 +83,16 @@ public sealed class PagarMePaymentProvider(IPagarMeApiClient client) : IPaymentP
         var mensagem = resposta.Error?.Message ?? resposta.Exception?.Message ?? "Erro desconhecido retornado pelo Pagar.me.";
         throw new PaymentProviderException(mensagem, resposta.Exception);
     }
+}
+
+/// <summary>Stand-in quando `PagarMe:SecretKey` não está configurada: toda operação responde, com clareza, que o pagamento não está ligado.</summary>
+public sealed class PagamentoNaoConfigurado : IPaymentProvider
+{
+    private static PaymentProviderException Erro() => new("o pagamento ainda não está configurado neste ambiente.");
+
+    public Task<string> CriarClienteAsync(Guid familiaId, string nome, string email, CancellationToken ct = default) => throw Erro();
+
+    public Task<AssinaturaNoProvider> CriarAssinaturaAsync(string providerCustomerId, string planoCodigo, int precoMensalCentavos, string cardToken, CancellationToken ct = default) => throw Erro();
+
+    public Task CancelarAssinaturaAsync(string providerSubscriptionId, CancellationToken ct = default) => throw Erro();
 }

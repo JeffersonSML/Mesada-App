@@ -87,8 +87,16 @@ Decisões e trade-offs desta etapa registrados em
 
 - **Pagamento**: `IPaymentProvider` implementado sobre o SDK oficial
   Stone/Pagar.me (`Mesada.Infrastructure.Payments.PagarMePaymentProvider`).
+  Fluxo de cobrança do Master Financeiro em `AssinaturaController`
+  (`GET /api/assinatura`, `POST /api/assinatura/contratar` com `cardToken`,
+  `POST /api/assinatura/cancelar`) e webhooks em
+  `POST /api/webhooks/pagarme` (Basic Auth, idempotente). Sem
+  `PagarMe:SecretKey`, contratar responde 402 "pagamento não configurado".
 - **E-mail**: `IEmailSender` sobre o SDK oficial Resend.
-- **Push**: `IPushNotificationSender` sobre o SDK oficial FirebaseAdmin (FCM).
+- **Push**: `IPushNotificationSender` sobre o SDK oficial FirebaseAdmin (FCM),
+  com `IPushDispatcher` (paralelo, 8 s, nunca propaga falha, devolve tokens
+  mortos) e registro de aparelhos em `DispositivosController`. Sem
+  `Fcm:CaminhoServiceAccount` o envio vira aviso no log.
 - **Storage de evidências**: `IEvidenceStorageService` sobre o AWS SDK
   (`AWSSDK.S3`), apontável para qualquer S3-compatível via `S3:ServiceUrl`
   (MinIO em desenvolvimento).
@@ -143,14 +151,25 @@ contra a API real, não só pelos testes de integração):
 - **Categorias**: `GET/POST/PUT/DELETE /api/categorias` — modelo híbrido
   (defaults do sistema + customizadas da família); remoção é lógica.
 - **Tarefas**: `GET/POST/PUT/DELETE /api/tarefas`,
-  `POST/DELETE /api/tarefas/{id}/aderencias`,
+  `GET/POST /api/tarefas/{id}/aderencias` (o GET lista só os filhos hoje
+  vinculados, com o override de valor/pontos) e
+  `DELETE /api/tarefas/{id}/aderencias/{usuarioComumId}`,
   `GET /api/tarefas/sugestao?usuarioComumId=&modoCalculo=`.
 - **Execuções**: `POST /api/execucoes` (Comum marca conclusão),
   `POST /api/execucoes/{id}/aprovar`, `POST /api/execucoes/{id}/rejeitar`
   (Master), `GET /api/execucoes/pendentes` (Master) — resposta inclui
   `nomeTarefa`/`nomeFilho` já resolvidos (evita o Master ver só o
-  `tarefaUsuarioId` cru na tela de aprovação), `GET /api/tarefas/minhas`
-  (Comum).
+  `tarefaUsuarioId` cru na tela de aprovação),
+  `GET /api/execucoes/historico?usuarioComumId=&de=&ate=&limite=` (Master)
+  — execuções em qualquer situação (pendente, aprovada, rejeitada,
+  registrada sem aprovação), da mais recente para a mais antiga, com
+  tarefa, categoria e filho já resolvidos. Alimenta o feed de atividade e
+  os gráficos. `de`/`ate` (AAAA-MM-DD) incluem o último dia; `limite` vai de
+  1 a 200 (padrão 50); período invertido dá 400 e filho de outra família
+  dá 404. `GET /api/tarefas/minhas` (Comum).
+- **Saúde**: `GET /health` (processo no ar) e `GET /health/ready` (também
+  confirma o banco; 503 se indisponível). Anônimos e sem detalhes de erro
+  na resposta — próprios para o health check da Railway.
 - **Ciclos**: `POST /api/ciclos/fechar`, `GET /api/ciclos/historico`,
   `GET /api/ciclos/atual` (prévia sem persistir, desde o fim do último
   ciclo fechado).
@@ -176,6 +195,45 @@ livremente pelo Owner.
   Owner) — convite gera uma senha temporária devolvida uma única vez.
 - **Grupos**: `GET /api/admin/grupos` (qualquer Administrador),
   `POST/PUT/DELETE /api/admin/grupos` (só grupo Owner).
+- **Painel (Fase 4)** — role Administrador, cada área exige a permissão
+  de grupo de mesmo nome (Owner tem todas; chave ausente = 403):
+  - `metricas`: `GET /api/admin/metricas` (famílias ativas/suspensas,
+    assinaturas por status, MRR, churn 30 dias, tickets abertos,
+    crescimento dos últimos 6 meses).
+  - `familias`: `GET /api/admin/familias?busca=&status=`,
+    `GET /api/admin/familias/{id}` (responsáveis, filhos, assinatura,
+    cobranças, tickets), `POST /api/admin/familias/{id}/suspender|reativar`.
+  - `assinaturas`: `GET /api/admin/planos`, `GET /api/admin/assinaturas?status=`.
+  - `suporte`: `GET /api/admin/suporte/tickets?status=`,
+    `PUT /api/admin/suporte/tickets/{id}/status`.
+- **Evidência (foto)**: `POST /api/execucoes/{id}/evidencias` (Comum,
+  multipart, campo `arquivo`) anexa uma foto à própria execução enquanto
+  ela aguarda aprovação — só em tarefa com `tipoEvidencia = Foto`, JPEG/PNG/
+  WebP conferidos pelos primeiros bytes (não pelo `Content-Type`), até 5 MB
+  e 3 por execução; falha do storage responde 503 sem criar registro.
+  `GET /api/execucoes/{id}/evidencias` (Master) devolve links temporários
+  de 10 min — o bucket nunca é público. `GET /api/execucoes/pendentes`
+  ganhou `tipoEvidencia` e `quantidadeEvidencias`, e
+  `GET /api/tarefas/minhas` ganhou `tipoEvidencia`. Enviar foto **não é
+  obrigatório** para marcar nem para aprovar a tarefa: o Master decide ao
+  ver (ou não ver) a foto.
+- **E-mails (Resend)**: boas-vindas no cadastro, redefinição de senha,
+  "tarefa aguardando aprovação" (um aviso por fila de pendentes) e "mesada
+  fechada". Destinatários = Masters ativos + e-mails extras ativos, sem
+  repetir. `GET /api/notificacoes/email` e
+  `PUT /api/notificacoes/email/{AprovacaoNecessaria|MesadaFechada}`
+  (`{ "ativo": bool }`) ligam/desligam cada aviso por família (ligado por
+  padrão). Falha do provedor nunca derruba o fluxo (limite de 8 s, só log
+  com o domínio do destinatário). Sem `Email__ResendApiKey` o app sobe e o
+  e-mail vira aviso no log, sem o corpo. Telefones cadastrados ainda não
+  recebem nada (SMS não existe); avisos ao filho dependem do push (FCM).
+- **Suporte (Master)**: `POST /api/suporte/tickets` abre um ticket
+  (assunto 3–150 caracteres, prioridade `baixa|normal|alta|urgente`) e
+  `GET /api/suporte/tickets` lista os da própria família (RLS). Ainda não
+  há formulário na web do Master.
+- **Família suspensa**: login do Master responde 403 (só depois de a senha
+  conferir) e tokens de Master/Comum já emitidos passam a receber 401 em até
+  30 s (cache do status, invalidado ao suspender/reativar).
 - Bootstrap do primeiro Administrador (Owner):
   [`infra/db/scripts/criar_administrador_owner.sh`](../infra/db/scripts/criar_administrador_owner.sh)
   — nunca commita senha em texto claro, gera o hash via `pgcrypto` no
@@ -183,9 +241,9 @@ livremente pelo Owner.
 
 ## Ainda não implementado (próximos passos do backend)
 
-- Demais telas do Módulo Administrador previstas na spec — Famílias,
-  Assinaturas, Suporte, Métricas, Categorias Padrão — e endpoints de
-  Planos/Assinatura da própria família.
+- Tela de Categorias Padrão do Módulo Administrador, edição de planos e
+  endpoints de Planos/Assinatura da própria família (dependem da
+  integração de cobrança, Fase 5).
 - Cálculo automático das datas de um ciclo a partir de
   `CicloPeriodicidade` (hoje o Master informa `dataInicio`/`dataFim`
   explicitamente ao fechar) — depende de um agendador de fechamento.

@@ -12,6 +12,9 @@ public interface IAderenciasRepository
 
     Task<IReadOnlyList<TarefaUsuario>> ListarAtivasComTarefaPorUsuarioComumAsync(Guid usuarioComumId, CancellationToken ct = default);
 
+    /// <summary>Aderências ativas de uma tarefa (quais filhos participam e com que override).</summary>
+    Task<IReadOnlyList<TarefaUsuario>> ListarAtivasPorTarefaAsync(Guid tarefaId, CancellationToken ct = default);
+
     Task<int> ContarAtivasPorUsuarioComumAsync(Guid usuarioComumId, CancellationToken ct = default);
 
     void Adicionar(TarefaUsuario aderencia);

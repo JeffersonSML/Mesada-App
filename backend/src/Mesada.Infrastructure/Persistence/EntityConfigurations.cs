@@ -123,6 +123,7 @@ public class ExecucaoConfiguration : IEntityTypeConfiguration<Execucao>
     {
         builder.ToTable("execucoes");
         builder.HasKey(e => e.Id);
+        builder.HasIndex(e => e.ChaveIdempotencia).IsUnique();
         builder.Property(e => e.PercentualConclusao).HasPrecision(5, 2);
         builder.Property(e => e.ValorCalculado).HasPrecision(10, 2);
         builder.Property(e => e.PontosCalculado).HasPrecision(10, 2);
@@ -334,5 +335,17 @@ public class RedefinicaoSenhaMasterConfiguration : IEntityTypeConfiguration<Rede
         builder.HasIndex(r => r.TokenHash).IsUnique();
         builder.Property(r => r.CreatedAt).ValueGeneratedOnAdd();
         builder.HasOne(r => r.UsuarioMaster).WithMany().HasForeignKey(r => r.UsuarioMasterId);
+    }
+}
+
+public class DispositivoPushConfiguration : IEntityTypeConfiguration<DispositivoPush>
+{
+    public void Configure(EntityTypeBuilder<DispositivoPush> builder)
+    {
+        builder.ToTable("dispositivos_push");
+        builder.HasKey(d => d.Id);
+        builder.HasIndex(d => d.Token).IsUnique();
+        builder.Property(d => d.CreatedAt).ValueGeneratedOnAdd();
+        builder.Property(d => d.UpdatedAt).ValueGeneratedOnAddOrUpdate();
     }
 }

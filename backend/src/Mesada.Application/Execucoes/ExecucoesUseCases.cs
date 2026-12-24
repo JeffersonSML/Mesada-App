@@ -15,16 +15,24 @@ namespace Mesada.Application.Execucoes;
 /// serve de prévia para o Master, mas só entra no fechamento do ciclo
 /// depois de aprovado (FecharCicloUseCase ignora execuções Pendente/Rejeitado).
 /// </summary>
+/// <summary>`Criada` é falso quando a mesma chave de idempotência já tinha gerado esta execução (reenvio do app).</summary>
+public sealed record ResultadoMarcacao(Execucao Execucao, bool Criada);
+
 public sealed class MarcarExecucaoUseCase(
     IAderenciasRepository aderencias,
     IExecucoesRepository execucoes,
     IFilhosRepository filhos,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
-    public async Task<Execucao> ExecutarAsync(
-        Guid tarefaUsuarioId, StatusExecucao status, decimal percentualConclusao, CancellationToken ct = default)
+    /// <summary>Quanto tempo atrás o app offline pode ter marcado a tarefa e ainda ser aceito com a hora do aparelho.</summary>
+    public static readonly TimeSpan JanelaOffline = TimeSpan.FromDays(7);
+
+    public async Task<ResultadoMarcacao> ExecutarAsync(
+        Guid tarefaUsuarioId, StatusExecucao status, decimal percentualConclusao,
+        Guid? chaveIdempotencia = null, DateTimeOffset? marcadaEm = null, CancellationToken ct = default)
     {
         if (percentualConclusao is < 0 or > 100)
             throw new ValidacaoException("Percentual de conclusão deve estar entre 0 e 100.");
@@ -33,6 +41,14 @@ public sealed class MarcarExecucaoUseCase(
 
         var usuarioComumId = tenantContext.UsuarioComumId
             ?? throw new InvalidOperationException("Requisição sem usuário Comum autenticado.");
+
+        if (chaveIdempotencia is { } chave && await execucoes.ObterPorChaveIdempotenciaAsync(chave, ct) is { } ja)
+        {
+            // RLS já limita à família; ainda assim a chave só vale para o mesmo filho e a mesma aderência.
+            if (ja.TarefaUsuarioId != tarefaUsuarioId || ja.TarefaUsuario?.UsuarioComumId != usuarioComumId)
+                throw new ValidacaoException("Chave de idempotência já usada em outra marcação.");
+            return new ResultadoMarcacao(ja, false);
+        }
 
         var aderencia = await aderencias.ObterPorIdComTarefaAsync(tarefaUsuarioId, ct)
             ?? throw new RecursoNaoEncontradoException("Aderência não encontrada.");
@@ -59,7 +75,8 @@ public sealed class MarcarExecucaoUseCase(
             Id = Guid.NewGuid(),
             FamiliaId = aderencia.FamiliaId,
             TarefaUsuarioId = tarefaUsuarioId,
-            DataExecucao = clock.UtcNow,
+            DataExecucao = HoraDaMarcacao(marcadaEm, clock.UtcNow),
+            ChaveIdempotencia = chaveIdempotencia,
             Status = status,
             PercentualConclusao = percentualConclusao,
             StatusAprovacao = tarefa.RequerAprovacao ? StatusAprovacao.Pendente : StatusAprovacao.NaoAplicavel,
@@ -69,7 +86,18 @@ public sealed class MarcarExecucaoUseCase(
 
         execucoes.Adicionar(execucao);
         await unitOfWork.SaveChangesAsync(ct);
-        return execucao;
+
+        if (execucao.StatusAprovacao == StatusAprovacao.Pendente)
+            await notificador.AprovacaoNecessariaAsync(filho.Nome, tarefa.Nome, ct);
+        return new ResultadoMarcacao(execucao, true);
+    }
+
+    /// <summary>A hora do aparelho vale (marcação feita offline), mas nunca no futuro nem além da janela: relógio errado não reescreve o ciclo.</summary>
+    internal static DateTimeOffset HoraDaMarcacao(DateTimeOffset? informada, DateTimeOffset agora)
+    {
+        if (informada is not { } h) return agora;
+        if (h > agora) return agora;
+        return h < agora - JanelaOffline ? agora - JanelaOffline : h;
     }
 
     private static (decimal? Valor, decimal? Pontos) CalcularValores(
@@ -94,7 +122,8 @@ public sealed class AprovarExecucaoUseCase(
     IExecucoesRepository execucoes,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<Execucao> ExecutarAsync(Guid id, CancellationToken ct = default)
     {
@@ -110,6 +139,8 @@ public sealed class AprovarExecucaoUseCase(
         execucao.AprovadoEm = clock.UtcNow;
 
         await unitOfWork.SaveChangesAsync(ct);
+        if (execucao.TarefaUsuario is { } tu)
+            await notificador.ExecucaoDecididaAsync(tu.UsuarioComumId, execucao.Id, tu.Tarefa?.Nome ?? "Tarefa", true, ct);
         return execucao;
     }
 }
@@ -118,7 +149,8 @@ public sealed class RejeitarExecucaoUseCase(
     IExecucoesRepository execucoes,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<Execucao> ExecutarAsync(Guid id, CancellationToken ct = default)
     {
@@ -134,6 +166,8 @@ public sealed class RejeitarExecucaoUseCase(
         execucao.AprovadoEm = clock.UtcNow;
 
         await unitOfWork.SaveChangesAsync(ct);
+        if (execucao.TarefaUsuario is { } tu)
+            await notificador.ExecucaoDecididaAsync(tu.UsuarioComumId, execucao.Id, tu.Tarefa?.Nome ?? "Tarefa", false, ct);
         return execucao;
     }
 }
@@ -142,6 +176,29 @@ public sealed class ListarExecucoesPendentesUseCase(IExecucoesRepository execuco
 {
     public Task<IReadOnlyList<Execucao>> ExecutarAsync(CancellationToken ct = default) =>
         execucoes.ListarPendentesAprovacaoAsync(ct);
+}
+
+/// <summary>
+/// Histórico de execuções do tenant (todas as situações), com filtros opcionais
+/// por filho e período. `limite` é sempre limitado a [1, LimiteMaximo] para
+/// que um cliente não consiga pedir a tabela inteira de uma vez.
+/// </summary>
+public sealed class ListarHistoricoExecucoesUseCase(IExecucoesRepository execucoes, IFilhosRepository filhos)
+{
+    public const int LimitePadrao = 50;
+    public const int LimiteMaximo = 200;
+
+    public async Task<IReadOnlyList<Execucao>> ExecutarAsync(
+        Guid? usuarioComumId, DateOnly? de, DateOnly? ate, int? limite, CancellationToken ct = default)
+    {
+        if (de is not null && ate is not null && ate < de)
+            throw new ValidacaoException("A data final deve ser igual ou posterior à inicial.");
+        if (usuarioComumId is { } uid && await filhos.ObterPorIdAsync(uid, ct) is null)
+            throw new RecursoNaoEncontradoException("Filho não encontrado.");
+
+        var tamanho = Math.Clamp(limite ?? LimitePadrao, 1, LimiteMaximo);
+        return await execucoes.ListarHistoricoAsync(usuarioComumId, de, ate, tamanho, ct);
+    }
 }
 
 /// <summary>Tarefas às quais o filho autenticado está aderente — usado pelo app mobile do Comum.</summary>

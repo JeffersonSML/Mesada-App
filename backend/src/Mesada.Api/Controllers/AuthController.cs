@@ -31,6 +31,10 @@ public sealed class AuthController(
         {
             return Unauthorized(new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status401Unauthorized });
         }
+        catch (FamiliaSuspensaException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status403Forbidden });
+        }
     }
 
     /// <summary>

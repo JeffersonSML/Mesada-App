@@ -26,6 +26,7 @@ public abstract class MesadaDbContextBase(DbContextOptions options) : DbContext(
     public DbSet<ConviteAcesso> ConvitesAcesso => Set<ConviteAcesso>();
     public DbSet<NotificacaoConfig> NotificacoesConfig => Set<NotificacaoConfig>();
     public DbSet<NotificacaoDestinatario> NotificacaoDestinatarios => Set<NotificacaoDestinatario>();
+    public DbSet<DispositivoPush> DispositivosPush => Set<DispositivoPush>();
     public DbSet<SuporteTicket> SuporteTickets => Set<SuporteTicket>();
     public DbSet<Administrador> Administradores => Set<Administrador>();
     public DbSet<GrupoAdministrador> GruposAdministrador => Set<GrupoAdministrador>();

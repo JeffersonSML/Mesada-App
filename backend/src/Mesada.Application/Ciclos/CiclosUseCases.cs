@@ -41,7 +41,8 @@ public sealed class FecharCicloUseCase(
     IFilhosRepository filhos,
     ITenantContextAccessor tenantContext,
     ITenantUnitOfWork unitOfWork,
-    IClock clock)
+    IClock clock,
+    INotificadorFamilia notificador)
 {
     public async Task<CicloMesada> ExecutarAsync(Guid usuarioComumId, DateOnly dataInicio, DateOnly dataFim, CancellationToken ct = default)
     {
@@ -84,6 +85,7 @@ public sealed class FecharCicloUseCase(
         filho.SaldoDevedorAcumulado = resultado.SaldoDevedorResultante;
 
         await unitOfWork.SaveChangesAsync(ct);
+        await notificador.MesadaFechadaAsync(usuarioComumId, filho.Nome, dataInicio, dataFim, resultado.ValorFinal, resultado.SaldoDevedorResultante, ct);
         return ciclo;
     }
 }

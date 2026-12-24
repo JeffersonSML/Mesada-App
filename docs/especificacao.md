@@ -156,16 +156,26 @@ pode configurar, por família, quais eventos geram notificação em cada canal.
 
 | Evento | Destinatário |
 |---|---|
-| Tarefa pendente | Comum |
-| Aprovação necessária | Master(es) |
-| Tarefa aprovada/rejeitada | Comum |
-| Mesada fechada (ciclo) | Master(es) e Comum |
-| Tarefa avulsa expirando | Comum e Master(es) |
+| Tarefa pendente | Comum — pendente (precisa de agendador) |
+| Aprovação necessária | Master(es) — e-mail e push implementados (um aviso por fila) |
+| Tarefa aprovada/rejeitada | Comum — push implementado |
+| Mesada fechada (ciclo) | Master(es) e Comum — e-mail ao Master e push a ambos implementados (texto do push sem valores) |
+| Tarefa avulsa expirando | Comum e Master(es) — pendente (precisa de agendador) |
+
+**Push (FCM)**: o app (Master ou Comum) registra o token do aparelho em
+`POST /api/dispositivos` depois do login e quando o FCM o renova, e chama
+`POST /api/dispositivos/remover` no logout. A identidade vem do JWT. O token é
+único no sistema: se outra pessoa entra no mesmo aparelho, ele passa para ela
+(mesmo entre famílias); cada usuário guarda no máximo 10 aparelhos. Token que o
+FCM declara inexistente é apagado na hora. O Master liga/desliga cada evento em
+`/api/notificacoes/push` (ligado por padrão). Falha de push nunca derruba a
+ação que o gerou. Ainda não há deep link nem contador de não lidas no app: o
+payload `data` traz `evento` (e `execucaoId` quando existe) para o app usar.
 
 ## Planos e Assinatura
 
 Cobrança por família (assinatura), com gestão exclusiva do Master Financeiro.
-Gateway de pagamento (Asaas ou Stripe) abstraído por uma interface própria
+Gateway de pagamento (Stone/Pagar.me — ver ADR 0006) abstraído por uma interface própria
 (`IPaymentProvider`), para permitir troca ou adição de gateways sem impacto no
 restante do sistema — incluindo integração futura com plataformas de
 terceiros.
@@ -182,6 +192,29 @@ terceiros.
 
 Preços dos planos Básico e Premium: parametrizáveis pelo Administrador, sem
 necessidade de deploy para alterar valores.
+
+### Como a cobrança funciona (v1)
+
+- **Quem mexe**: só o Master Financeiro contrata ou cancela (conferido no
+  banco a cada chamada, não pelo token). Qualquer Master vê plano, status e
+  faturas em `/assinatura`.
+- **Contratar**: cartão de crédito, mensal. O navegador envia o cartão
+  direto ao Pagar.me (chave pública) e recebe um token de uso único; só o
+  token chega ao nosso backend (`POST /api/assinatura/contratar`). Número e
+  CVV nunca passam por nós.
+- **Estados**: `Ativa` (em dia), `Trial` + id do provedor = "aguardando
+  confirmação" (pedido aceito, pagamento ainda não confirmado),
+  `Inadimplente` (cobrança recusada), `Cancelada` (a família volta ao Free).
+- **Troca de plano**: cancelar e contratar de novo. Evita duas cobranças
+  simultâneas se uma das duas chamadas ao gateway falhar.
+- **Cancelamento**: vale na hora (não há "pago até o fim do ciclo" na v1).
+- **Webhooks** (`POST /api/webhooks/pagarme`, Basic Auth): `charge.paid`,
+  `charge.payment_failed`, `charge.refunded` e `subscription.canceled`
+  atualizam assinatura e histórico. São idempotentes (índice único no
+  `provider_charge_id`) e um estorno é final.
+- **Ainda não faz**: aplicar os limites do plano (nº de filhos/Masters) ao
+  cadastrar — o plano hoje é informativo; PIX/boleto; troca de cartão sem
+  cancelar; nota fiscal.
 
 ### Troca de Master Financeiro
 
@@ -268,10 +301,17 @@ o que aquele administrador pode fazer:
   (`permissoes`, um mapa chave→booleano) livre para representar as áreas do
   painel que aquele grupo pode acessar. Só um Owner convida administradores,
   cria/edita/exclui grupos ou reatribui o grupo de um administrador
-  existente. **Ainda não é aplicado**: nenhum endpoint hoje lê essas chaves
-  para decidir o que um administrador pode fazer — a única distinção real
-  de acesso é Owner vs. não-Owner. O mapa de permissões existe pronto para
-  quando houver mais telas administrativas a gatear granularmente.
+  existente.
+- **Permissões por área (aplicadas desde a Fase 4).** O mapa `permissoes`
+  usa quatro chaves, uma por área do painel: `metricas`, `familias`,
+  `assinaturas` e `suporte`. Cada endpoint de `/api/admin/...` dessas áreas
+  exige a chave correspondente: Owner tem todas; nos demais grupos, chave
+  ausente ou `false` = acesso negado (403). A permissão é lida do banco a
+  cada requisição, então mudar o grupo ou desativar o administrador vale na
+  hora, mesmo com token ainda válido. Administradores, grupos e perfil
+  continuam sendo só do Owner (escrita) ou de qualquer administrador
+  (leitura). Chaves antigas fora dessas quatro (ex.: `gerenciarAdministradores`)
+  são ignoradas.
 
 Esse plano de autenticação/autorização é totalmente separado do login do
 Master/Comum (entidade própria `Administrador`, sem `familia_id`, claims de
@@ -280,15 +320,22 @@ para os detalhes de implementação e segregação.
 
 ### Telas do Administrador
 
+Suspender uma família bloqueia o login do Master e invalida, em até 30 s,
+os tokens de Master e Comum já emitidos; os dados são mantidos e reativar
+desfaz. A tela de Assinaturas é somente leitura (a contratação é do Master
+Financeiro, em `/assinatura`). O MRR soma o preço mensal das assinaturas `Ativa`
+(trial e inadimplentes ficam de fora) e o churn é canceladas nos últimos 30
+dias ÷ (ativas + canceladas nesse período).
+
 | Tela | Conteúdo | Status |
 |---|---|---|
-| Dashboard Geral | Métricas de adoção (famílias ativas, MRR, churn), gráfico de crescimento | Pendente |
-| Famílias | Lista de famílias, status da assinatura, ações de suspender/reativar | Pendente |
-| Detalhe da Família | Dados da família, Masters vinculados, filhos, plano, histórico de billing | Pendente |
+| Dashboard Geral | Métricas de adoção (famílias ativas, MRR, churn), gráfico de crescimento | Implementada |
+| Famílias | Lista de famílias, status da assinatura, ações de suspender/reativar | Implementada |
+| Detalhe da Família | Dados da família, Masters vinculados, filhos, plano, histórico de billing | Implementada |
 | Administradores | Lista de administradores, convite (com senha temporária), edição de grupo, desativação | Implementada |
 | Grupos de Acesso | CRUD de grupos de administrador e suas permissões (grupo Owner protegido) | Implementada |
-| Assinaturas | Lista de assinaturas, status de cobrança, planos, cancelamentos | Pendente |
-| Suporte | Fila de tickets/ocorrências reportados pelos Masters | Pendente |
+| Assinaturas | Lista de assinaturas, status de cobrança, planos, cancelamentos | Implementada |
+| Suporte | Fila de tickets/ocorrências reportados pelos Masters | Implementada |
 | Categorias Padrão | Gestão das categorias/tarefas padrão disponíveis a todas as famílias | Pendente |
 
 ## Fluxo de Convite

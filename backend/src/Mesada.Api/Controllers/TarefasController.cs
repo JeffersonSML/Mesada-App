@@ -19,6 +19,7 @@ public sealed class TarefasController(
     RemoverTarefaUseCase remover,
     AdicionarAderenciaUseCase adicionarAderencia,
     RemoverAderenciaUseCase removerAderencia,
+    ListarAderenciasDaTarefaUseCase listarAderencias,
     SugerirValorTarefaUseCase sugerirValor) : ControllerBase
 {
     [HttpGet]
@@ -101,6 +102,22 @@ public sealed class TarefasController(
         {
             await remover.ExecutarAsync(id, ct);
             return NoContent();
+        }
+        catch (RecursoNaoEncontradoException ex)
+        {
+            return NotFound(new ProblemDetails { Title = ex.Message, Status = StatusCodes.Status404NotFound });
+        }
+    }
+
+    [HttpGet("{id:guid}/aderencias")]
+    [ProducesResponseType<IReadOnlyList<AderenciaResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListarAderencias(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            var aderencias = await listarAderencias.ExecutarAsync(id, ct);
+            return Ok(aderencias.Select(a => new AderenciaResponse(a.TarefaId, a.UsuarioComumId, a.ValorOverride, a.PontosOverride)));
         }
         catch (RecursoNaoEncontradoException ex)
         {

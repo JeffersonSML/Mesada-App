@@ -6,11 +6,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mesadaapp.mobile.MesadaApplication
+import com.mesadaapp.mobile.data.sync.SincronizacaoWorker
 import com.mesadaapp.mobile.ui.detalhe.DetalheTarefaScreen
 import com.mesadaapp.mobile.ui.historico.HistoricoScreen
 import com.mesadaapp.mobile.ui.login.LoginConviteScreen
 import com.mesadaapp.mobile.ui.saldo.MeuSaldoScreen
 import com.mesadaapp.mobile.ui.tarefas.MinhasTarefasScreen
+import kotlinx.coroutines.launch
 
 object Rotas {
     const val LOGIN = "login"
@@ -33,6 +35,7 @@ fun MesadaNavHost(
             LoginConviteScreen(
                 autenticacaoRepository = app.autenticacaoRepository,
                 aoAutenticar = {
+                    app.escopo.launch { app.pushRegistrar.registrar() }
                     navController.navigate(Rotas.MINHAS_TAREFAS) {
                         popUpTo(Rotas.LOGIN) { inclusive = true }
                     }
@@ -45,6 +48,14 @@ fun MesadaNavHost(
                 aoAbrirTarefa = { id -> navController.navigate(Rotas.detalheTarefa(id)) },
                 aoAbrirHistorico = { navController.navigate(Rotas.HISTORICO) },
                 aoAbrirSaldo = { navController.navigate(Rotas.MEU_SALDO) },
+                aoSessaoExpirada = {
+                    app.escopo.launch { app.autenticacaoRepository.logout() }
+                    navController.navigate(Rotas.LOGIN) { popUpTo(Rotas.MINHAS_TAREFAS) { inclusive = true } }
+                },
+                aoAbrir = {
+                    app.escopo.launch { app.pushRegistrar.registrar() }
+                    SincronizacaoWorker.agendar(app)
+                },
             )
         }
         composable(Rotas.DETALHE_TAREFA) { entrada ->
@@ -55,7 +66,7 @@ fun MesadaNavHost(
                 aoConcluir = { navController.popBackStack() },
             )
         }
-        composable(Rotas.HISTORICO) { HistoricoScreen() }
-        composable(Rotas.MEU_SALDO) { MeuSaldoScreen() }
+        composable(Rotas.HISTORICO) { HistoricoScreen(contaRepository = app.contaRepository) }
+        composable(Rotas.MEU_SALDO) { MeuSaldoScreen(contaRepository = app.contaRepository) }
     }
 }

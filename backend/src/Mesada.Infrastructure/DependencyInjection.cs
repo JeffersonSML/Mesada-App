@@ -1,6 +1,7 @@
 using Amazon;
 using Amazon.S3;
 using Mesada.Application.Abstractions;
+using Mesada.Application.Assinaturas;
 using Mesada.Application.Auth;
 using Mesada.Application.Administracao;
 using Mesada.Application.Categorias;
@@ -10,6 +11,7 @@ using Mesada.Application.Execucoes;
 using Mesada.Application.Familias;
 using Mesada.Application.Notificacoes;
 using Mesada.Application.Repositories;
+using Mesada.Application.Suporte;
 using Mesada.Application.Tarefas;
 using Mesada.Infrastructure.Notifications;
 using Mesada.Infrastructure.Payments;
@@ -109,6 +111,22 @@ public static class DependencyInjection
         services.AddScoped<IUsuarioComumRepository, AdminUsuarioComumRepository>();
         services.AddScoped<IConviteAcessoRepository, AdminConviteAcessoRepository>();
         services.AddScoped<IFamiliaRepository, AdminFamiliaRepository>();
+        services.AddMemoryCache();
+        services.AddSingleton<IFamiliaAtivaChecker, FamiliaAtivaChecker>();
+        services.AddScoped<IPainelAdminQuery, PainelAdminQuery>();
+        services.AddScoped<ISuporteTicketsAdminRepository, AdminSuporteTicketsRepository>();
+        services.AddScoped<ISuporteTicketsRepository, SuporteTicketsRepository>();
+        services.AddScoped<PermissaoAdministradorService>();
+        services.AddScoped<ObterMetricasAdminUseCase>();
+        services.AddScoped<ListarFamiliasAdminUseCase>();
+        services.AddScoped<ObterFamiliaAdminUseCase>();
+        services.AddScoped<AlterarStatusFamiliaUseCase>();
+        services.AddScoped<ListarPlanosAdminUseCase>();
+        services.AddScoped<ListarAssinaturasAdminUseCase>();
+        services.AddScoped<ListarTicketsAdminUseCase>();
+        services.AddScoped<AtualizarStatusTicketAdminUseCase>();
+        services.AddScoped<AbrirTicketSuporteUseCase>();
+        services.AddScoped<ListarMeusTicketsSuporteUseCase>();
         services.AddScoped<IAdministradorRepository, AdminAdministradorRepository>();
         services.AddScoped<IGrupoAdministradorRepository, AdminGrupoAdministradorRepository>();
         services.AddScoped<IRedefinicaoSenhaRepository, AdminRedefinicaoSenhaRepository>();
@@ -126,6 +144,9 @@ public static class DependencyInjection
         services.AddScoped<ITarefasRepository, TarefasRepository>();
         services.AddScoped<IAderenciasRepository, AderenciasRepository>();
         services.AddScoped<IExecucoesRepository, ExecucoesRepository>();
+        services.AddScoped<IEvidenciasRepository, EvidenciasRepository>();
+        services.AddScoped<EnviarEvidenciaUseCase>();
+        services.AddScoped<ListarEvidenciasDaExecucaoUseCase>();
         services.AddScoped<ICiclosRepository, CiclosRepository>();
 
         services.AddScoped<AutenticarMasterUseCase>();
@@ -167,11 +188,13 @@ public static class DependencyInjection
         services.AddScoped<RemoverTarefaUseCase>();
         services.AddScoped<AdicionarAderenciaUseCase>();
         services.AddScoped<RemoverAderenciaUseCase>();
+        services.AddScoped<ListarAderenciasDaTarefaUseCase>();
         services.AddScoped<SugerirValorTarefaUseCase>();
         services.AddScoped<MarcarExecucaoUseCase>();
         services.AddScoped<AprovarExecucaoUseCase>();
         services.AddScoped<RejeitarExecucaoUseCase>();
         services.AddScoped<ListarExecucoesPendentesUseCase>();
+        services.AddScoped<ListarHistoricoExecucoesUseCase>();
         services.AddScoped<ListarMinhasTarefasUseCase>();
         services.AddScoped<FecharCicloUseCase>();
         services.AddScoped<ListarHistoricoCiclosUseCase>();
@@ -202,17 +225,28 @@ public static class DependencyInjection
             var options = sp.GetRequiredService<IOptions<PagarMeOptions>>().Value;
             return new PagarMeApiClient(options.SecretKey, null, null, null, null, null, null, null, false);
         });
-        services.AddScoped<IPaymentProvider, PagarMePaymentProvider>();
+        // Sem PagarMe:SecretKey o resto do app funciona e a contratação responde "pagamento não configurado".
+        services.AddScoped<IPaymentProvider>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<PagarMeOptions>>().Value.SecretKey)
+                ? new PagamentoNaoConfigurado()
+                : ActivatorUtilities.CreateInstance<PagarMePaymentProvider>(sp));
+        services.AddScoped<IAssinaturasRepository, AssinaturasRepository>();
+        services.AddScoped<IAssinaturasWebhookRepository, AdminAssinaturasWebhookRepository>();
+        services.AddScoped<ObterMinhaAssinaturaUseCase>();
+        services.AddScoped<ContratarPlanoUseCase>();
+        services.AddScoped<CancelarAssinaturaUseCase>();
+        services.AddScoped<ProcessarWebhookPagarMeUseCase>();
 
         services.Configure<WebAppOptions>(configuration.GetSection(WebAppOptions.SecaoConfiguracao));
         services.AddSingleton<IAppUrlProvider, AppUrlProvider>();
 
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SecaoConfiguracao));
+        // Sem chave do Resend o app continua de pé: e-mails viram um aviso no log (sem o corpo). A escolha é
+        // feita ao resolver o serviço (não aqui) porque a configuração pode ser completada depois do registro.
         services.AddResend(_ => { });
         services.AddOptions<ResendClientOptions>().Configure<IConfiguration>((resendOptions, config) =>
         {
-            resendOptions.ApiToken = config["Email:ResendApiKey"]
-                ?? throw new InvalidOperationException("Email:ResendApiKey não configurada.");
+            resendOptions.ApiToken = config["Email:ResendApiKey"] ?? "";
 
             // Só usado para apontar a um servidor local/mock em testes — em
             // produção, deixar em branco e o SDK usa a API real do Resend.
@@ -220,10 +254,29 @@ public static class DependencyInjection
             if (!string.IsNullOrWhiteSpace(apiUrlOverride))
                 resendOptions.ApiUrl = apiUrlOverride;
         });
-        services.AddScoped<IEmailSender, ResendEmailSender>();
+        services.AddScoped<IEmailSender>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IConfiguration>()["Email:ResendApiKey"])
+                ? ActivatorUtilities.CreateInstance<LogOnlyEmailSender>(sp)
+                : ActivatorUtilities.CreateInstance<ResendEmailSender>(sp));
+        services.AddScoped<IEmailDispatcher, EmailDispatcher>();
+        services.AddScoped<INotificacaoConfigRepository, NotificacaoConfigRepository>();
+        services.AddScoped<INotificadorFamilia, NotificadorFamilia>();
+        services.AddScoped<ListarConfigEmailUseCase>();
+        services.AddScoped<AtualizarConfigEmailUseCase>();
 
         services.Configure<FcmOptions>(configuration.GetSection(FcmOptions.SecaoConfiguracao));
-        services.AddSingleton<IPushNotificationSender, FcmPushNotificationSender>();
+        // Escolha lazy (na resolução), como o e-mail: sem service account o app funciona e o push vira aviso no log.
+        services.AddScoped<IPushNotificationSender>(sp =>
+            string.IsNullOrWhiteSpace(sp.GetRequiredService<IOptions<FcmOptions>>().Value.CaminhoServiceAccount)
+                ? ActivatorUtilities.CreateInstance<LogOnlyPushNotificationSender>(sp)
+                : ActivatorUtilities.CreateInstance<FcmPushNotificationSender>(sp));
+        services.AddScoped<IPushDispatcher, PushDispatcher>();
+        services.AddScoped<IDispositivosPushRepository, DispositivosPushRepository>();
+        services.AddScoped<IRegistroDispositivosPushRepository, AdminRegistroDispositivosPushRepository>();
+        services.AddScoped<RegistrarDispositivoPushUseCase>();
+        services.AddScoped<RemoverDispositivoPushUseCase>();
+        services.AddScoped<ListarConfigPushUseCase>();
+        services.AddScoped<AtualizarConfigPushUseCase>();
 
         services.Configure<S3Options>(configuration.GetSection(S3Options.SecaoConfiguracao));
         services.AddSingleton<IAmazonS3>(sp =>
